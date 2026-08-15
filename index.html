@@ -430,7 +430,13 @@ var SAVE_KEY = 'forgeworld_save_v1';
 // id 0 = air. Each block: name, color [r,g,b] 0..255, solid, transparent, light(emit), tool, tier(min to drop), hardness, drop(itemId or self)
 var B = { AIR:0 };
 var BLOCKS = [];
-function defBlock(o){ var id = BLOCKS.length; BLOCKS[id] = o; o.id = id; if(o.key) B[o.key] = id; return id; }
+var _blocksSealed=false;
+function defBlock(o){
+  // Block ids are positional. Anything defined here shifts every id after it, which silently
+  // corrupts existing saves, so new blocks must only ever be appended at the very end.
+  if(_blocksSealed) console.warn('defBlock after seal:', o.key);
+  var id = BLOCKS.length; BLOCKS[id] = o; o.id = id; if(o.key) B[o.key] = id; return id;
+}
 defBlock({key:'AIR', name:'Air', solid:false, transparent:true });
 defBlock({key:'GRASS', name:'Grass Block', col:[72,138,56], top:[86,152,62], side:[118,88,54], solid:true, tool:'shovel', hard:0.7 });
 defBlock({key:'DIRT', name:'Dirt', col:[133,96,62], solid:true, tool:'shovel', hard:0.6 });
@@ -510,26 +516,6 @@ defBlock({key:'BOILER', name:'Boiler', col:[110,86,64], top:[126,100,74], side:[
 defBlock({key:'BLUE_OBSIDIAN', name:'Blue Obsidian', col:[26,32,72], top:[34,42,92], side:[22,28,64], spec:[90,190,255], solid:true, tool:'pickaxe', tier:4, hard:11.0, light:3, drop:'BLUE_OBSIDIAN' });
 defBlock({key:'VOID_BRICK', name:'Void Brick', col:[32,38,78], top:[42,50,96], side:[28,34,70], spec:[110,200,255], solid:true, tool:'pickaxe', tier:3, hard:6.0 });
 defBlock({key:'VOID_LAMP', name:'Void Lamp', col:[60,120,200], spec:[150,225,255], solid:true, tool:'pickaxe', hard:1.4, light:15 });
-defBlock({key:'RED_SAND', name:'Red Sand', col:[186,98,52], top:[200,110,60], side:[176,90,46], solid:true, tool:'shovel', hard:0.5 });
-defBlock({key:'TERRACOTTA', name:'Terracotta', col:[158,96,64], top:[170,106,72], side:[150,90,58], solid:true, tool:'pickaxe', hard:1.6 });
-defBlock({key:'COCONUT', name:'Coconut', col:[122,84,48], top:[138,98,58], side:[112,76,42], solid:true, tool:'axe', hard:0.6, drop:'COCONUT_FRUIT' });
-defBlock({key:'BAMBOO', name:'Bamboo', col:[132,196,84], solid:false, transparent:true, thin:true, cross:true, hard:0.2, drop:'BAMBOO_CANE' });
-defBlock({key:'MOSS_BLOCK', name:'Moss Block', col:[86,124,52], top:[96,138,58], side:[80,116,48], solid:true, tool:'shovel', hard:0.5 });
-defBlock({key:'DRIPSTONE', name:'Dripstone', col:[142,110,94], top:[156,122,104], side:[134,102,86], solid:true, tool:'pickaxe', hard:1.6 });
-defBlock({key:'DRIP_SPIKE', name:'Dripstone Spike', col:[150,116,98], solid:false, transparent:true, thin:true, cross:true, hard:0.6, drop:'DRIPSTONE' });
-defBlock({key:'GLOWBERRY', name:'Glow Berries', col:[240,178,70], spec:[255,220,140], solid:false, transparent:true, thin:true, cross:true, light:9, hard:0.1, drop:'GLOW_BERRY' });
-defBlock({key:'ICE', name:'Ice', col:[168,206,238], top:[186,220,246], side:[160,200,234], spec:[228,244,255], solid:true, transparent:true, tool:'pickaxe', hard:0.6, drop:'ICE' });
-defBlock({key:'QUEST_BOARD', name:'Quest Board', col:[122,92,58], top:[140,108,68], side:[112,84,52], solid:true, tool:'axe', hard:1.2 });
-defBlock({key:'LILY_PAD', name:'Lily Pad', col:[64,132,58], top:[76,150,66], solid:false, transparent:true, thin:true, hard:0.1, drop:'LILY_PAD' });
-defBlock({key:'SEA_ANEMONE', name:'Sea Anemone', col:[228,110,150], solid:false, transparent:true, thin:true, cross:true, hard:0.2, light:2 });
-defBlock({key:'SEA_PICKLE', name:'Sea Pickle', col:[142,178,84], solid:false, transparent:true, thin:true, cross:true, hard:0.2, light:8 });
-defBlock({key:'TUBE_WORM', name:'Tube Worms', col:[236,148,96], solid:false, transparent:true, thin:true, cross:true, hard:0.2 });
-defBlock({key:'BRAIN_CORAL', name:'Brain Coral', col:[210,96,150], top:[228,112,166], solid:true, tool:'pickaxe', hard:1.0 });
-defBlock({key:'FIRE_CORAL', name:'Fire Coral', col:[224,84,58], top:[240,100,70], solid:true, tool:'pickaxe', hard:1.0 });
-defBlock({key:'TUBE_CORAL', name:'Tube Coral', col:[70,120,224], top:[86,138,240], solid:true, tool:'pickaxe', hard:1.0 });
-defBlock({key:'CORAL_FAN', name:'Coral Fan', col:[236,124,176], solid:false, transparent:true, thin:true, cross:true, hard:0.2 });
-defBlock({key:'DARK_PRISMARINE', name:'Dark Prismarine', col:[36,72,68], top:[46,86,80], side:[32,64,60], spec:[90,180,164], solid:true, tool:'pickaxe', hard:3.0 });
-defBlock({key:'PRISMARINE_BRICK', name:'Prismarine Bricks', col:[84,150,138], top:[98,166,152], side:[76,140,128], spec:[150,220,206], solid:true, tool:'pickaxe', hard:2.8 });
 defBlock({key:'DEAD_BUSH', name:'Dead Bush', col:[154,122,68], solid:false, transparent:true, thin:true, cross:true, hard:0.05 });
 defBlock({key:'TOBACCO_PLANT', name:'Tobacco Plant', col:[120,150,70], solid:false, transparent:true, thin:true, cross:true, hard:0.1, drop:'TOBACCO_LEAF' });
 defBlock({key:'BANANA_BUNCH', name:'Banana Bunch', col:[230,200,66], top:[240,214,80], side:[214,182,54], solid:false, transparent:true, hard:0.2, tool:'axe', drop:'BANANA' });
@@ -637,7 +623,6 @@ defBlock({key:'ASH_PLANKS', name:'Ash Planks', col:[150,146,138], solid:true, to
 defBlock({key:'ANVIL', name:'Anvil', col:[66,68,78], top:[92,94,104], side:[54,56,64], solid:true, tool:'pickaxe', tier:1, hard:5.0 });
 defBlock({key:'SWAMP_GRASS', name:'Swamp Grass', col:[72,92,52], top:[82,104,56], side:[74,66,48], solid:true, hard:0.5 });
 defBlock({key:'SWAMP_WATER', name:'Swamp Water', col:[46,104,80], top:[56,120,92], side:[40,92,70], solid:false, transparent:true, liquid:true });
-defBlock({key:'LILY_PAD', name:'Lily Pad', col:[74,140,70], solid:true, transparent:true, thin:false, shape:'lily', hard:0.1, tool:'axe' });   // solid so collision consults the thin lily box
 defBlock({key:'REDWOOD_LOG', name:'Redwood Log', col:[124,62,44], top:[150,96,66], side:[112,54,38], solid:true, tool:'axe', hard:2.2 });
 defBlock({key:'REDWOOD_PLANKS', name:'Redwood Planks', col:[168,92,64], solid:true, tool:'axe', hard:1.8 });
 defBlock({key:'REDWOOD_LEAVES', name:'Redwood Leaves', col:[38,96,44], solid:true, leaf:true, hard:0.3 });
@@ -659,7 +644,6 @@ defBlock({key:'REDWOOD_GATE', name:'Redwood Fence Gate', col:[168, 92, 64], soli
 defBlock({key:'REDWOOD_SLAB', name:'Redwood Slab', col:[168, 92, 64], solid:true, tool:'axe', hard:1.0, shape:'slab', tex:'REDWOOD_PLANKS' });
 defBlock({key:'SEAGRASS', name:'Seagrass', col:[54,140,70], solid:false, transparent:true, thin:true, cross:true, hard:0.1, water:true });
 defBlock({key:'KELP', name:'Kelp', col:[70,120,54], solid:false, transparent:true, thin:true, cross:true, hard:0.1, water:true });
-defBlock({key:'SEA_LANTERN', name:'Sea Lantern', col:[180,220,224], top:[200,236,240], side:[172,214,220], spec:[210,245,250], solid:true, tool:'pickaxe', tier:1, hard:0.9, light:12 });
 defBlock({key:'APPLE_FRUIT', name:'Apple (on tree)', col:[210, 60, 52], solid:false, transparent:true, thin:true, cross:true, hard:0.1, leaf:true });
 defBlock({key:'ORANGE_FRUIT', name:'Orange (on tree)', col:[240, 150, 40], solid:false, transparent:true, thin:true, cross:true, hard:0.1, leaf:true });
 defBlock({key:'LEMON_FRUIT', name:'Lemon (on tree)', col:[236, 220, 70], solid:false, transparent:true, thin:true, cross:true, hard:0.1, leaf:true });
@@ -674,7 +658,6 @@ defBlock({key:'AMETHYST_ORE', name:'Amethyst Ore', col:[136,136,140], spec:[190,
 defBlock({key:'SILVER_ORE', name:'Silver Ore', col:[136,136,140], spec:[230,232,240], solid:true, tool:'pickaxe', tier:1, hard:1.8, drop:'SILVER_INGOT' });
 defBlock({key:'PUMPKIN', name:'Pumpkin', col:[214,120,32], top:[190,104,28], side:[224,130,38], solid:true, tool:'axe', hard:0.7 });
 defBlock({key:'MELON_BLOCK', name:'Melon', col:[92,160,60], top:[104,172,66], side:[84,150,56], solid:true, tool:'axe', hard:0.7 });
-defBlock({key:'VINE', name:'Vines', col:[62,110,56], solid:false, transparent:true, thin:true, cross:true, hard:0.1 });
 defBlock({key:'MOON_DUST', name:'Moon Dust', col:[203,203,209], top:[212,212,218], side:[194,194,200], solid:true, tool:'shovel', hard:0.7 });
 defBlock({key:'MOON_ROCK', name:'Moon Rock', col:[136,136,144], side:[128,128,136], solid:true, tool:'pickaxe', tier:1, hard:2.4 });
 defBlock({key:'MOONSTONE_ORE', name:'Moonstone Ore', col:[150,160,190], spec:[190,210,255], solid:true, tool:'pickaxe', tier:2, hard:3.0, light:8, drop:'MOONSTONE' });
@@ -789,6 +772,42 @@ mat('WOODEN_PLANE','Wooden Plane',[176,140,86],{stack:1});
 mat('GUNPOWDER','Gunpowder',[58,58,64]);
 mat('BLASTING_POWDER','Blasting Powder',[70,64,58]);
 defBlock({key:'COBWEB', name:'Cobweb', col:[228,232,240], solid:false, transparent:true, thin:true, cross:true, hard:1.4, drop:'STRING', web:true });
+// ---- blocks added after launch: appended at the very END so existing worlds keep their block IDs ----
+defBlock({key:'RED_SAND', name:'Red Sand', col:[186,98,52], top:[200,110,60], side:[176,90,46], solid:true, tool:'shovel', hard:0.5 });
+defBlock({key:'TERRACOTTA', name:'Terracotta', col:[158,96,64], top:[170,106,72], side:[150,90,58], solid:true, tool:'pickaxe', hard:1.6 });
+defBlock({key:'COCONUT', name:'Coconut', col:[122,84,48], top:[138,98,58], side:[112,76,42], solid:true, tool:'axe', hard:0.6, drop:'COCONUT_FRUIT' });
+defBlock({key:'BAMBOO', name:'Bamboo', col:[132,196,84], solid:false, transparent:true, thin:true, cross:true, hard:0.2, drop:'BAMBOO_CANE' });
+defBlock({key:'MOSS_BLOCK', name:'Moss Block', col:[86,124,52], top:[96,138,58], side:[80,116,48], solid:true, tool:'shovel', hard:0.5 });
+defBlock({key:'DRIPSTONE', name:'Dripstone', col:[142,110,94], top:[156,122,104], side:[134,102,86], solid:true, tool:'pickaxe', hard:1.6 });
+defBlock({key:'DRIP_SPIKE', name:'Dripstone Spike', col:[150,116,98], solid:false, transparent:true, thin:true, cross:true, hard:0.6, drop:'DRIPSTONE' });
+defBlock({key:'GLOWBERRY', name:'Glow Berries', col:[240,178,70], spec:[255,220,140], solid:false, transparent:true, thin:true, cross:true, light:9, hard:0.1, drop:'GLOW_BERRY' });
+defBlock({key:'ICE', name:'Ice', col:[168,206,238], top:[186,220,246], side:[160,200,234], spec:[228,244,255], solid:true, transparent:true, tool:'pickaxe', hard:0.6, drop:'ICE' });
+defBlock({key:'QUEST_BOARD', name:'Quest Board', col:[122,92,58], top:[140,108,68], side:[112,84,52], solid:true, tool:'axe', hard:1.2 });
+defBlock({key:'LILY_PAD', name:'Lily Pad', col:[64,132,58], top:[76,150,66], solid:false, transparent:true, thin:true, hard:0.1, drop:'LILY_PAD' });
+defBlock({key:'PUMP', name:'Liquid Pump', col:[126,140,152], top:[150,164,176], side:[110,124,136], solid:true, tool:'pickaxe', hard:2.4 });
+defBlock({key:'MOO_SHRINE', name:'Herd Shrine', col:[236,232,222], top:[250,248,242], side:[42,40,38], solid:true, tool:'pickaxe', hard:3.0, light:5 });
+defBlock({key:'MOON_PLATE', name:'Station Plating', col:[168,172,180], top:[188,192,200], side:[150,154,162], solid:true, tool:'pickaxe', hard:3.0 });
+defBlock({key:'MOON_GLASS', name:'Reinforced Viewport', col:[176,200,220], solid:true, transparent:true, tool:'pickaxe', hard:2.0 });
+defBlock({key:'BEACON_CORE', name:'Signal Beacon', col:[90,220,240], top:[140,250,255], side:[70,190,215], spec:[200,255,255], solid:true, tool:'pickaxe', hard:5.0, light:14 });
+defBlock({key:'ALIEN_EGG', name:'Alien Egg', col:[140,110,180], top:[180,150,220], side:[120,92,158], solid:true, tool:'pickaxe', hard:1.2, light:5 });
+defBlock({key:'GREEN_CHEESE', name:'Aged Moon Cheese', col:[226,206,96], top:[240,222,120], side:[206,186,80], solid:true, tool:'shovel', hard:0.8, drop:'CHEESE' });
+defBlock({key:'URANIUM_ORE', name:'Uranium Ore', col:[112,148,116], solid:true, tool:'pickaxe', tier:3, hard:4.0, drop:'URANIUM', light:3 });
+defBlock({key:'LAPIS_ORE', name:'Lapis Ore', col:[86,110,180], solid:true, tool:'pickaxe', tier:2, hard:3.0, drop:'LAPIS' });
+defBlock({key:'TANK', name:'Fluid Tank', col:[150,170,186], solid:true, transparent:true, tool:'pickaxe', hard:1.8 });
+defBlock({key:'TELEPORTER', name:'Teleporter', col:[80,60,140], top:[140,110,220], side:[70,52,124], spec:[190,150,255], solid:true, tool:'pickaxe', hard:4.0, light:7 });
+defBlock({key:'DEPLOYER', name:'Deployer', col:[132,120,110], top:[156,144,132], side:[118,106,96], solid:true, tool:'pickaxe', hard:2.4 });
+defBlock({key:'NUKE_REACTOR', name:'Fission Reactor', col:[92,150,110], top:[120,200,140], side:[80,132,96], spec:[160,255,190], solid:true, tool:'pickaxe', hard:6.0, light:6 });
+defBlock({key:'FORCEFIELD', name:'Force Field', col:[110,200,240], solid:true, transparent:true, tool:'pickaxe', hard:1.0, light:8 });
+defBlock({key:'SEA_ANEMONE', name:'Sea Anemone', col:[228,110,150], solid:false, transparent:true, thin:true, cross:true, hard:0.2, light:2 });
+defBlock({key:'SEA_PICKLE', name:'Sea Pickle', col:[142,178,84], solid:false, transparent:true, thin:true, cross:true, hard:0.2, light:8 });
+defBlock({key:'TUBE_WORM', name:'Tube Worms', col:[236,148,96], solid:false, transparent:true, thin:true, cross:true, hard:0.2 });
+defBlock({key:'BRAIN_CORAL', name:'Brain Coral', col:[210,96,150], top:[228,112,166], solid:true, tool:'pickaxe', hard:1.0 });
+defBlock({key:'FIRE_CORAL', name:'Fire Coral', col:[224,84,58], top:[240,100,70], solid:true, tool:'pickaxe', hard:1.0 });
+defBlock({key:'TUBE_CORAL', name:'Tube Coral', col:[70,120,224], top:[86,138,240], solid:true, tool:'pickaxe', hard:1.0 });
+defBlock({key:'CORAL_FAN', name:'Coral Fan', col:[236,124,176], solid:false, transparent:true, thin:true, cross:true, hard:0.2 });
+defBlock({key:'DARK_PRISMARINE', name:'Dark Prismarine', col:[36,72,68], top:[46,86,80], side:[32,64,60], spec:[90,180,164], solid:true, tool:'pickaxe', hard:3.0 });
+defBlock({key:'PRISMARINE_BRICK', name:'Prismarine Bricks', col:[84,150,138], top:[98,166,152], side:[76,140,128], spec:[150,220,206], solid:true, tool:'pickaxe', hard:2.8 });
+_blocksSealed=true;   // registry closed - append new blocks ABOVE this line, never earlier
 mat('SHIELD','Shield',[120,90,54],{stack:1});
 mat('MAP','Map',[230,218,176],{stack:1});
 mat('AETHERIUM','Aetherium',[150,205,232]);
@@ -850,6 +869,16 @@ mat('GLOW_BERRY','Glow Berry',[240,178,70],{food:2,heal:1,stack:64});
 mat('PEARL','Pearl',[236,240,246],{stack:64});
 mat('PRISMARINE_SHARD','Prismarine Shard',[120,200,186],{stack:64});
 mat('TURTLE_SCUTE','Turtle Scute',[96,164,84],{stack:64});
+mat('URANIUM','Uranium',[110,220,120],{stack:64});
+mat('RUBBER','Rubber',[54,50,52],{stack:64});
+mat('CIRCUIT','Electronic Circuit',[190,160,70],{stack:64});
+mat('ADV_CIRCUIT','Advanced Circuit',[220,80,80],{stack:64});
+mat('LAPIS','Lapis Lazuli',[46,86,190],{stack:64});
+mat('MOO_TOKEN','Moo Token',[240,240,232],{stack:64});
+mat('MOONSTONE','Moonstone',[190,210,255],{stack:64});
+mat('ALIEN_ALLOY','Alien Alloy',[150,120,200],{stack:64});
+mat('STAR_CHART','Star Chart',[60,80,150],{stack:1});
+mat('DISTRESS_BEACON','Distress Beacon',[240,120,60],{stack:1});
 // ---- creative spawn eggs, one per creature ----
 var SPAWN_EGGS=[
   ['zombie','Zombie',[74,124,78],[44,74,48]], ['zombie_villager','Zombie Villager',[74,124,78],[120,92,64]],
@@ -1047,6 +1076,13 @@ tool('CINDERSTEEL_SHOVEL','Cindersteel Shovel','shovel',4,[196,96,52],5,1.6,900)
 defItem({key:'EMBERHEART',name:'Emberheart',color:[255,120,40],stack:1,unique:true});
 tool('DWARVEN_DRILL','Dwarven Drill','pickaxe',4,[190,150,70],7,2.1,1100);
 tool('HARPOON','Harpoon','sword',3,[120,200,186],10,1.2,520);
+tool('MINING_LASER','Mining Laser','pickaxe',5,[220,70,70],9,0.35,900);
+tool('WRENCH','Wrench','pickaxe',2,[160,168,176],4,1.4,320);
+defItem({key:'JETPACK', name:'Jetpack', color:[150,120,80], stack:1, durability:600, armor:{slot:'chest', def:3}});
+defItem({key:'NANO_HELM', name:'Nano Helmet', color:[70,200,160], stack:1, durability:800, armor:{slot:'head', def:5}});
+defItem({key:'NANO_CHEST', name:'Nano Chestplate', color:[70,200,160], stack:1, durability:900, armor:{slot:'chest', def:7}});
+defItem({key:'NANO_LEGS', name:'Nano Leggings', color:[70,200,160], stack:1, durability:850, armor:{slot:'legs', def:6}});
+defItem({key:'NANO_BOOTS', name:'Nano Boots', color:[70,200,160], stack:1, durability:800, armor:{slot:'feet', def:4}});
 defItem({key:'DIVING_HELMET', name:'Diving Helmet', color:[120,200,186], stack:1, durability:400, armor:{slot:'head', def:3}});
 tool('VOIDFORGED_SWORD','Voidforged Blade','sword',4,[60,110,220],15,1.1,1400);
 tool('VOIDFORGED_PICK','Voidforged Pickaxe','pickaxe',4,[60,110,220],8,1.9,1500);
@@ -1151,6 +1187,71 @@ function iconFor(key){
       x.fillStyle='rgba(255,255,255,0.5)'; x.fillRect(12,12,2,13);
     }
     var K=it.key;
+    if(K==='MOONSTONE'){ x.fillStyle=css([190,210,255]); x.beginPath(); x.moveTo(16,4); x.lineTo(26,13); x.lineTo(21,27); x.lineTo(11,27); x.lineTo(6,13); x.closePath(); x.fill();
+      x.fillStyle=css([230,240,255]); x.beginPath(); x.moveTo(16,9); x.lineTo(21,15); x.lineTo(18,23); x.lineTo(13,23); x.closePath(); x.fill();
+      var mg=x.createRadialGradient(16,16,2,16,16,14); mg.addColorStop(0,'rgba(220,235,255,0.45)'); mg.addColorStop(1,'rgba(220,235,255,0)');
+      x.fillStyle=mg; x.fillRect(0,0,32,32); return done(); }
+    if(K==='ALIEN_ALLOY'){ x.fillStyle=css([110,86,150]); x.beginPath(); x.moveTo(5,20); x.lineTo(27,20); x.lineTo(24,27); x.lineTo(8,27); x.closePath(); x.fill();
+      x.fillStyle=css([160,126,210]); x.beginPath(); x.moveTo(7,13); x.lineTo(25,13); x.lineTo(27,20); x.lineTo(5,20); x.closePath(); x.fill();
+      x.strokeStyle=css([220,170,255]); x.lineWidth=1.2; x.beginPath(); x.moveTo(10,16); x.lineTo(15,16); x.moveTo(18,17); x.lineTo(23,17); x.stroke(); return done(); }
+    if(K==='STAR_CHART'){ x.fillStyle=css([232,222,196]); x.fillRect(4,6,24,20);
+      x.fillStyle=css([28,38,72]); x.fillRect(6,8,20,16);
+      x.fillStyle='#fff'; var sp4=[[9,12],[14,10],[19,14],[23,11],[11,19],[17,21],[22,18],[13,15]];
+      for(var s5=0;s5<sp4.length;s5++) x.fillRect(sp4[s5][0],sp4[s5][1],1.6,1.6);
+      x.strokeStyle=css([120,160,220]); x.lineWidth=0.9;
+      x.beginPath(); x.moveTo(9,12); x.lineTo(14,10); x.lineTo(19,14); x.lineTo(23,11); x.stroke();
+      x.fillStyle=css([150,120,80]); x.fillRect(4,6,24,2); x.fillRect(4,24,24,2); return done(); }
+    if(K==='DISTRESS_BEACON'){ x.fillStyle=css([70,74,82]); x.fillRect(11,16,10,12);
+      x.fillStyle=css([240,120,60]); x.beginPath(); x.arc(16,12,6,0,6.283); x.fill();
+      x.fillStyle=css([255,200,140]); x.beginPath(); x.arc(16,12,3,0,6.283); x.fill();
+      x.strokeStyle='rgba(255,150,80,0.6)'; x.lineWidth=1.4;
+      x.beginPath(); x.arc(16,12,9,3.6,5.8); x.stroke();
+      x.fillStyle=css([100,104,112]); x.fillRect(9,27,14,3); return done(); }
+    if(K==='URANIUM'){ x.fillStyle=css([70,90,72]); x.beginPath(); x.moveTo(16,4); x.lineTo(27,15); x.lineTo(22,28); x.lineTo(10,28); x.lineTo(5,15); x.closePath(); x.fill();
+      x.fillStyle=css([110,220,120]); disc(13,14,3.6,[110,220,120]); disc(20,20,3,[110,220,120]); disc(17,24,2.2,[110,220,120]);
+      var ug2=x.createRadialGradient(16,18,2,16,18,15); ug2.addColorStop(0,'rgba(140,255,150,0.4)'); ug2.addColorStop(1,'rgba(140,255,150,0)');
+      x.fillStyle=ug2; x.fillRect(0,0,32,32); return done(); }
+    if(K==='RUBBER'){ x.fillStyle=css([54,50,52]); x.beginPath(); x.ellipse(16,18,10,8,0.2,0,6.283); x.fill();
+      x.fillStyle=css([84,78,80]); x.beginPath(); x.ellipse(13,15,4,3,0.2,0,6.283); x.fill(); return done(); }
+    if(K==='CIRCUIT'||K==='ADV_CIRCUIT'){ var bg=(K==='CIRCUIT')?[62,110,58]:[120,32,36];
+      x.fillStyle=css(bg); x.fillRect(4,7,24,18);
+      x.strokeStyle=css([214,180,80]); x.lineWidth=1.4;
+      x.beginPath(); x.moveTo(6,12); x.lineTo(16,12); x.lineTo(16,20); x.lineTo(26,20);
+      x.moveTo(6,20); x.lineTo(11,20); x.moveTo(20,9); x.lineTo(20,15); x.lineTo(26,15); x.stroke();
+      x.fillStyle=css([40,40,44]); x.fillRect(12,15,7,6);
+      x.fillStyle=css([214,180,80]); x.fillRect(5,10,2,2); x.fillRect(25,22,2,2); return done(); }
+    if(K==='LAPIS'){ var lp3=[[11,18,5],[20,16,5],[16,24,4],[16,11,4]];
+      for(var li=0;li<lp3.length;li++){ disc(lp3[li][0],lp3[li][1],lp3[li][2],[46,86,190]); disc(lp3[li][0]-1.2,lp3[li][1]-1.2,lp3[li][2]*0.4,[110,150,240]); }
+      return done(); }
+    if(K==='MOO_TOKEN'){ disc(16,16,11,[240,240,232]);
+      x.fillStyle=css([26,24,24]); x.beginPath(); x.ellipse(12,13,4,3,0.4,0,6.283); x.fill();
+      x.beginPath(); x.ellipse(21,20,3.4,2.6,-0.3,0,6.283); x.fill();
+      x.strokeStyle=css([180,178,168]); x.lineWidth=1.4; x.beginPath(); x.arc(16,16,11,0,6.283); x.stroke(); return done(); }
+    if(K==='JETPACK'){ x.fillStyle=css([120,120,128]); x.fillRect(8,6,7,16); x.fillRect(17,6,7,16);
+      x.fillStyle=css([160,160,170]); x.fillRect(9,7,2,14); x.fillRect(18,7,2,14);
+      x.fillStyle=css([90,86,84]); x.fillRect(13,10,6,8);
+      x.fillStyle=css([255,150,50]); x.fillRect(9,22,5,5); x.fillRect(18,22,5,5);
+      x.fillStyle=css([255,232,140]); x.fillRect(10,25,3,4); x.fillRect(19,25,3,4); return done(); }
+    if(K==='MINING_LASER'){ x.fillStyle=css([70,72,80]); x.fillRect(5,13,16,7);
+      x.fillStyle=css([110,114,124]); x.fillRect(5,13,16,2);
+      x.fillStyle=css([214,60,60]); x.fillRect(21,15,7,3);
+      x.fillStyle=css([255,140,140]); x.fillRect(27,15.5,4,2);
+      x.fillStyle=css([50,52,58]); x.fillRect(8,20,5,7); return done(); }
+    if(K==='WRENCH'){ x.fillStyle=css([170,176,186]);
+      x.fillRect(14,10,5,18);
+      x.beginPath(); x.arc(16.5,9,6,0,6.283); x.fill();
+      x.globalCompositeOperation='destination-out'; x.beginPath(); x.arc(16.5,8,3,0,6.283); x.fill();
+      x.fillRect(13,2,7,5); x.globalCompositeOperation='source-over';
+      x.fillStyle=css([120,126,136]); x.fillRect(14,20,5,8); return done(); }
+    if(K==='NANO_HELM'||K==='NANO_CHEST'||K==='NANO_LEGS'||K==='NANO_BOOTS'){
+      x.fillStyle=css([46,120,104]);
+      if(K==='NANO_HELM'){ x.fillRect(7,8,18,13); x.fillStyle=css([70,220,180]); x.fillRect(9,13,14,4); x.fillStyle=css([46,120,104]); x.fillRect(7,21,5,4); x.fillRect(20,21,5,4); }
+      else if(K==='NANO_CHEST'){ x.fillRect(9,7,14,18); x.fillRect(4,8,5,10); x.fillRect(23,8,5,10);
+        x.fillStyle=css([70,220,180]); x.fillRect(13,12,6,7); }
+      else if(K==='NANO_LEGS'){ x.fillRect(8,6,16,6); x.fillRect(9,12,5,14); x.fillRect(18,12,5,14);
+        x.fillStyle=css([70,220,180]); x.fillRect(10,14,3,4); x.fillRect(19,14,3,4); }
+      else { x.fillRect(6,14,9,12); x.fillRect(17,14,9,12); x.fillStyle=css([70,220,180]); x.fillRect(7,23,7,3); x.fillRect(18,23,7,3); }
+      return done(); }
     if(it.spawnEgg){                                   // a speckled egg tinted to its creature
       var base=it.color||[200,200,200], spot=it.eggSpot||[80,80,80];
       x.fillStyle=css(base);
@@ -1640,13 +1741,15 @@ function heldBlockMat(){
   return __hbMat;
 }
 function buildBlockLookGeo(bid){   // a unit cube carrying the exact chunk-shader attributes, so held blocks match placed blocks
-  var pos=[],col=[],uv=[],lig=[],dec=[],idxs=[]; var UVC=[[0,0],[0,1],[1,1],[1,0]];
+  var pos=[],col=[],uv=[],lig=[],dec=[],idxs=[],nrm=[]; var UVC=[[0,0],[0,1],[1,1],[1,0]];
   for(var fi=0;fi<FACES.length;fi++){ var fc=FACES[fi], cat=fc.cat, sh=SHADE[cat];
     var c=blockColor(bid, cat); var base=pos.length/3;
     var d=decorFor?decorFor(bid, fi, 4):0;
+    var fn=fi;
     for(var v=0;v<4;v++){ var co=fc.corners[v];
       pos.push(co[0]-0.5, co[1]-0.5, co[2]-0.5);
       col.push(c[0]/255*sh, c[1]/255*sh, c[2]/255*sh);
+      nrm.push(fn);
       uv.push(UVC[v][0], UVC[v][1]); lig.push(1.0, 0.6); dec.push(d||0);
     }
     idxs.push(base,base+1,base+2, base,base+2,base+3);
@@ -1654,6 +1757,7 @@ function buildBlockLookGeo(bid){   // a unit cube carrying the exact chunk-shade
   var g=new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('aColor', new THREE.Float32BufferAttribute(col,3));
+  g.setAttribute('aFace', new THREE.Float32BufferAttribute(nrm,1));
   g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv,2));
   g.setAttribute('aLight', new THREE.Float32BufferAttribute(lig,2));
   g.setAttribute('aDecor', new THREE.Float32BufferAttribute(dec,1));
@@ -1875,18 +1979,19 @@ var World = {
     var ravN = this.noise.fbm(wx*0.009+300, wz*0.009+300, 2);
     var ravDist = Math.abs(ravN-0.5);
     var ub = this.noise.fbm(wx*0.005+900, wz*0.005+900, 2);
+    // worked out once per column, not once per block: nearShore is expensive
+    var _beach = (h<=SEA+1 && h>=SEA-2 && biome!==9 && biome!==12) ? this.nearShore(wx,wz,h) : false;
     for(var y=0;y<WORLD_H;y++){
       var id = B.AIR;
       if(y===0){ id=B.BEDROCK; }
       else if(y < h-4){ id=B.STONE; }
       else if(y < h){
-        var _beach=(h<=SEA+1 && h>=SEA-2 && biome!==9 && biome!==12 && this.nearShore(wx,wz,h));
         id = (biome===3||_beach)? B.SAND : (biome===14? B.TERRACOTTA : ((h>SEA+30 || (biome===2 && h>SEA+18))? B.STONE : B.DIRT));
       }
       else if(y === h){
         if(biome===3) id=B.SAND;
         else if(biome===14) id=B.RED_SAND;
-        else if(h<=SEA+1 && h>=SEA-2 && biome!==9 && biome!==12 && this.nearShore(wx,wz,h)) id=B.SAND;   // shoreline beaches
+        else if(_beach) id=B.SAND;   // shoreline beaches
         else if(biome===2 && h>SEA+30) id=B.SNOW;
         else if(biome===4 && h>SEA+22) id=B.SNOW;
         else if(biome===9) id=B.SNOW;
@@ -1945,7 +2050,25 @@ var World = {
       else if(id===B.AIR && y>h && y<SEA && y<=h+1 && h<SEA-2){ var _wr=hash3(wx,y,wz,this.seed^0x5EA); if(_wr<0.14) id=B.SEAGRASS; else if(_wr<0.17 && y<SEA-4) id=B.KELP; }
       // lava: deep sea + occasional cave pools
       if(id===B.AIR && y>0 && y<=4){ id=B.LAVA; }
-      else if(id===B.AIR && y>0 && y<=11 && isSolid(blocks[idx(lx,y-1,lz)]) && hash3(wx,y,wz,this.seed^0x1a7a)<0.05){ id=B.LAVA; }
+      else if(id===B.AIR && y>4 && y<h-6){
+        // lava gathers in pools rather than scattering single blocks: a smooth 2D field picks
+        // out basins, and each basin fills to its own level so the surface lies flat
+        var lp = this.noise.fbm(wx*0.018+700, wz*0.018-700, 2);
+        if(lp > 0.52){
+          var lvl = 6 + Math.floor((lp-0.52)*30);              // deeper fields hold deeper lakes
+          if(lvl > 17) lvl = 17;
+          if(y <= lvl) id = B.LAVA;
+        }
+        // rarer shallow pools higher up in the caves
+        if(id===B.AIR && y>20 && y<42){
+          var lp2 = this.noise.fbm(wx*0.026-1500, wz*0.026+1500, 2);
+          if(lp2 > 0.63){
+            var lvl2 = 22 + Math.floor((lp2-0.63)*26);
+            if(lvl2 > 32) lvl2 = 32;
+            if(y <= lvl2 && isSolid(blocks[idx(lx,y-1,lz)])) id = B.LAVA;
+          }
+        }
+      }
       // ravines: winding deep chasms, open to the surface
       var ravW = 0.017 * (0.55 + (this.noise.n2(wx*0.008+55, wz*0.008-55)+1)*0.62);   // chasms widen and narrow along their length
       var ravFloor = 9 + Math.floor((this.noise.n2(wx*0.006-140, wz*0.006+140)+1)*11);  // and bottom out at different depths
@@ -2072,6 +2195,8 @@ var World = {
     }
   },
   oreAt: function(wx,y,wz,h){
+    if(y<28 && y>4 && hash3(wx,y,wz,this.seed^0x0522A)<0.0016) return B.URANIUM_ORE;
+    if(y<34 && y>6 && hash3(wx,y,wz,this.seed^0x1A915)<0.0035) return B.LAPIS_ORE;
     // clumped veins by depth: presence picks rare vein cells, fill carves an irregular blob inside
     function vein(salt, clump, presence, fill, oreId, ymin, ymax){
       if(y<ymin||y>ymax) return -1;
@@ -2094,10 +2219,10 @@ var World = {
   nearShore: function(wx,wz,h){
     // sand only where the ground actually meets open water within a few blocks
     for(var r=2;r<=5;r+=3){
-      if(this.heightAt(wx+r,wz) < SEA-1) return true;
-      if(this.heightAt(wx-r,wz) < SEA-1) return true;
-      if(this.heightAt(wx,wz+r) < SEA-1) return true;
-      if(this.heightAt(wx,wz-r) < SEA-1) return true;
+      if(this.heightAtRaw(wx+r,wz) < SEA-1) return true;
+      if(this.heightAtRaw(wx-r,wz) < SEA-1) return true;
+      if(this.heightAtRaw(wx,wz+r) < SEA-1) return true;
+      if(this.heightAtRaw(wx,wz-r) < SEA-1) return true;
     }
     return false;
   },
@@ -2106,7 +2231,7 @@ var World = {
     var kind=this.noise.fbm(wx*0.006+1700, wz*0.006-1700, 2);
     var lush=(kind>0.12), drip=(kind<-0.14);
     if(!lush && !drip) return;
-    var top=Math.min(h-4, WORLD_H-2);
+    var top=Math.min(h-4, 70);            // caves worth dressing all sit well below the surface
     for(var y=6; y<top; y++){
       if(getLocal(blocks,lx,y,lz)!==B.AIR) continue;
       var below=getLocal(blocks,lx,y-1,lz), above=getLocal(blocks,lx,y+1,lz);
@@ -2684,6 +2809,96 @@ var World = {
       items[slot]={key:key, n:1+((hash3(wx,974+i,wz,this.seed)*(rich?4:3))|0)};
     }
     World.tiles[World.ck(wx,ly,wz)]={type:'chest', items:items};
+  },
+  genMoonBase: function(ch){
+    // the lost expedition's station: a domed habitat, half buried, long gone dark
+    var cx=ch.cx, cz=ch.cz;
+    var r1=cx>>3, r2=cz>>3;
+    if((((hash3(r1,771,r2,this.seed^0x110017)*64)|0)) !== ((cx&7)+((cz&7)<<3))) return;
+    if(hash3(cx,772,cz,this.seed^0x110017) > 0.55) return;
+    var h=this.heightAt(cx*CHUNK+8, cz*CHUNK+8); var by=h+1;
+    var PL=B.MOON_PLATE, GL=B.MOON_GLASS;
+    for(var x=2;x<=13;x++) for(var z=2;z<=13;z++){
+      setLocal(ch.blocks,x,by-1,z,PL);                                   // deck
+      for(var y=0;y<5;y++) setLocal(ch.blocks,x,by+y,z,B.AIR);           // hollow it out
+    }
+    for(var p=2;p<=13;p++){
+      for(var wy=0;wy<4;wy++){
+        var wall=(wy===2)?GL:PL;
+        setLocal(ch.blocks,p,by+wy,2,wall); setLocal(ch.blocks,p,by+wy,13,wall);
+        setLocal(ch.blocks,2,by+wy,p,wall); setLocal(ch.blocks,13,by+wy,p,wall);
+      }
+      setLocal(ch.blocks,p,by+4,2,PL); setLocal(ch.blocks,p,by+4,13,PL);
+      setLocal(ch.blocks,2,by+4,p,PL); setLocal(ch.blocks,13,by+4,p,PL);
+    }
+    for(var rx=3;rx<=12;rx++) for(var rz=3;rz<=12;rz++) setLocal(ch.blocks,rx,by+4,rz,PL);   // roof
+    // airlock, breached - this is how they got in
+    setLocal(ch.blocks,7,by,2,B.AIR); setLocal(ch.blocks,8,by,2,B.AIR);
+    setLocal(ch.blocks,7,by+1,2,B.AIR); setLocal(ch.blocks,8,by+1,2,B.AIR);
+    // interior: bunks, workbench, lamps and the log chest
+    setLocal(ch.blocks,4,by,4,B.CHEST);
+    setLocal(ch.blocks,11,by,11,B.CHEST);
+    setLocal(ch.blocks,4,by,11,B.CRAFTING); setLocal(ch.blocks,11,by,4,B.FURNACE);
+    setLocal(ch.blocks,5,by+3,5,B.SEA_LANTERN); setLocal(ch.blocks,10,by+3,10,B.SEA_LANTERN);
+    setLocal(ch.blocks,8,by,8,B.BEACON_CORE);                            // the beacon, dead until repaired
+    this.moonLoot(ch, 4, by, 4);
+    this.moonLoot(ch, 11, by, 11);
+    World.tiles[World.ck(cx*CHUNK+8, by, cz*CHUNK+8)]={type:'moonbeacon', lit:false};
+  },
+  moonLoot: function(ch, lx,ly,lz){
+    var wx=ch.cx*CHUNK+lx, wz=ch.cz*CHUNK+lz;
+    var pool=['MOONSTONE','IRON_INGOT','BREAD','CIRCUIT','RUBBER','GOLD_INGOT','DIAMOND','STAR_CHART'];
+    var items=newArray(27);
+    var n=3+((hash3(wx,773,wz,this.seed)*4)|0);
+    for(var i=0;i<n;i++){
+      var slot=(hash3(wx+i,774,wz,this.seed)*27)|0;
+      var key=pool[(hash3(wx,775+i,wz,this.seed)*pool.length)|0];
+      if(!ITEMS[key]) continue;
+      items[slot]={key:key, n:1+((hash3(wx,776+i,wz,this.seed)*3)|0)};
+    }
+    World.tiles[World.ck(wx,ly,wz)]={type:'chest', items:items};
+  },
+  genMoonHive: function(ch){
+    // where the crawlers come from, and where their queen waits
+    var cx=ch.cx, cz=ch.cz;
+    var r1=cx>>4, r2=cz>>4;
+    if((((hash3(r1,777,r2,this.seed^0x81FE5)*256)|0)) !== ((cx&15)+((cz&15)<<4))) return;
+    var h=this.heightAt(cx*CHUNK+8, cz*CHUNK+8);
+    var by=h-14; if(by<6) return;
+    // a buried chamber packed with eggs
+    for(var x=2;x<=13;x++) for(var z=2;z<=13;z++) for(var y=0;y<9;y++){
+      var dx=x-8, dz=z-8, dy=y-4;
+      if(dx*dx+dz*dz+dy*dy*2.2 < 42) setLocal(ch.blocks,x,by+y,z,B.AIR);
+    }
+    for(var ex=4;ex<=12;ex++) for(var ez=4;ez<=12;ez++){
+      if(hash3(cx*CHUNK+ex,778,cz*CHUNK+ez,this.seed)<0.25) setLocal(ch.blocks,ex,by,ez,B.ALIEN_EGG);
+    }
+    // a shaft up to the surface so you can find it
+    for(var sy=by+8; sy<h+1; sy++) setLocal(ch.blocks,8,sy,8,B.AIR);
+    setLocal(ch.blocks,8,by,8,B.CHEST);
+    this.moonLoot(ch, 8, by, 8);
+    World.tiles[World.ck(cx*CHUNK+8, by+2, cz*CHUNK+8)]={type:'bossnest', kind:'hive_queen'};
+    World.tiles[World.ck(cx*CHUNK+5, by+1, cz*CHUNK+6)]={type:'hivenest'};
+    World.tiles[World.ck(cx*CHUNK+11, by+1, cz*CHUNK+10)]={type:'hivenest'};
+  },
+  genMooShrine: function(ch){
+    var cx=ch.cx, cz=ch.cz;
+    var r1=cx>>4, r2=cz>>4;
+    if((((hash3(r1,881,r2,this.seed^0x4004)*256)|0)) !== ((cx&15)+((cz&15)<<4))) return;
+    var h=this.heightAt(cx*CHUNK+8, cz*CHUNK+8); if(h<SEA+1||h>SEA+45) return;
+    var by=h+1;
+    // a ring of black-and-white pillars around a shrine stone
+    for(var a2=0;a2<8;a2++){
+      var ang=a2*0.785, px=8+Math.round(Math.cos(ang)*5), pz=8+Math.round(Math.sin(ang)*5);
+      if(px<1||px>14||pz<1||pz>14) continue;
+      for(var py=0;py<3;py++) setLocal(ch.blocks,px,by+py,pz,(py%2===0)?B.WOOL:B.OBSIDIAN);
+      setLocal(ch.blocks,px,by+3,pz,B.MOO_SHRINE);
+    }
+    for(var fx=6;fx<=10;fx++) for(var fz=6;fz<=10;fz++) setLocal(ch.blocks,fx,by-1,fz,B.WOOL);
+    setLocal(ch.blocks,8,by,8,B.OBSIDIAN);
+    setLocal(ch.blocks,8,by+1,8,B.MOO_SHRINE);
+    setLocal(ch.blocks,7,by,8,B.TORCH); setLocal(ch.blocks,9,by,8,B.TORCH);
+    World.tiles[World.ck(cx*CHUNK+8, by+2, cz*CHUNK+8)]={type:'mooherd'};
   },
   genBanditCamp: function(ch){
     var cx=ch.cx, cz=ch.cz;
@@ -3388,11 +3603,12 @@ var World = {
     try{ this.genFloatingWreck(ch); }catch(_){ }
     try{ this.genDungeon(ch); }catch(_){ }
     var cx=ch.cx, cz=ch.cz;
-    if(this.dim==='moon') return;
+    if(this.dim==='moon'){ try{ this.genMoonBase(ch); }catch(_){ } try{ this.genMoonHive(ch); }catch(_){ } return; }
     if(this.dim==='underforge'){ this.genDwarfCity(ch); this.genAshFortress(ch); try{ this.genFoundryVault(ch); }catch(_){ } try{ this.genIronSpan(ch); }catch(_){ } try{ this.genObsidianShrine(ch); }catch(_){ } return; }
     this.genVillage(ch);
     this.genSteampunkStructures(ch);
     try{ this.genBanditCamp(ch); }catch(_){ }
+    try{ this.genMooShrine(ch); }catch(_){ }
     var _lm=hash3(cx,777,cz,this.seed);   // structures never spawn in adjacent chunks
     for(var _sx=-1;_sx<=1;_sx++) for(var _sz=-1;_sz<=1;_sz++){ if(_sx===0&&_sz===0) continue; if(hash3(cx+_sx,777,cz+_sz,this.seed) > _lm) return; }
     if(hash3(cx,101,cz,this.seed^0xB00B) > 0.3) return;
@@ -3533,6 +3749,9 @@ var World = {
     if(id===B.AIR){ try{ queueLiquid(x,y,z,0);
       queueLiquid(x+1,y,z,0); queueLiquid(x-1,y,z,0); queueLiquid(x,y,z+1,0); queueLiquid(x,y,z-1,0); queueLiquid(x,y-1,z,0);
     }catch(_){ } }   // a hole opened: let any neighbouring liquid pour in
+    try{ queueFall(x,y+1,z); if(isFallBlock(id)) queueFall(x,y,z); }catch(_){ }   // and let anything resting above come down
+    try{ if(isLiquidId(prev)){ clearFlowDepth(x,y,z);        // a liquid was removed: let whatever it fed drain away
+      queueLiquid(x+1,y,z,0); queueLiquid(x-1,y,z,0); queueLiquid(x,y,z+1,0); queueLiquid(x,y,z-1,0); queueLiquid(x,y-1,z,0); } }catch(_){ }
     var cx=x>>4, cz=z>>4; var ch=this.getChunk(cx,cz,true);
     var prev = ch.blocks[idx(x-cx*CHUNK,y,z-cz*CHUNK)];
     ch.blocks[idx(x-cx*CHUNK,y,z-cz*CHUNK)] = id;
@@ -3738,6 +3957,15 @@ function decorFor(id, f, frontF){
   if(id===B.VOID_BRICK) return 71*8+face;
   if(id===B.TERRACOTTA) return 72*8+face;
   if(id===B.COOKING_POT) return 79*8+face;
+  if(id===B.URANIUM_ORE) return 80*8+face;
+  if(id===B.LAPIS_ORE) return 81*8+face;
+  if(id===B.MOO_SHRINE) return 82*8+face;
+  if(id===B.TELEPORTER) return 83*8+face;
+  if(id===B.NUKE_REACTOR) return 84*8+face;
+  if(id===B.MOON_PLATE) return 85*8+face;
+  if(id===B.BEACON_CORE) return 86*8+face;
+  if(id===B.ALIEN_EGG) return 87*8+face;
+  if(id===B.GREEN_CHEESE) return 88*8+face;
   if(id===B.COCONUT) return 73*8+face;
   if(id===B.MOSS_BLOCK) return 74*8+face;
   if(id===B.DRIPSTONE) return 75*8+face;
@@ -3787,7 +4015,9 @@ function decorFor(id, f, frontF){
 function buildChunkGeometry(chunk){
   var blocks=chunk.blocks, cx=chunk.cx, cz=chunk.cz;
   var oP=[],oC=[],oL=[],oU=[],oD=[],oI=[];   // opaque
+  oP.n=[];
   var tP=[],tC=[],tL=[],tU=[],tD=[],tI=[];   // transparent (water/glass)
+  tP.n=[];
   function emit(P,C,L,U,D,I, lx,ly,lz, f, baseCol, light, decor, surf){
     var face=FACES[f]; var n=face.dir;
     var nx=cx*CHUNK+lx, ny=ly, nz=cz*CHUNK+lz;
@@ -3802,6 +4032,7 @@ function buildChunkGeometry(chunk){
       var aoF = [0.45,0.62,0.80,1.0][ao];
       var vvar = 0.93 + hash3(nx*2+co[0], ny*2+co[1], nz*2+co[2], 99)*0.14;
       P.push(vx, vy, vz);
+      if(P.n) P.n.push(f);                          // which of the six faces this is; the shader rebuilds the normal
       var k = shade*aoF*vvar;
       C.push(baseCol[0]/255*k*jr, baseCol[1]/255*k*jg, baseCol[2]/255*k*jb);
       L.push(light.sky/15, light.blk/15);
@@ -4012,6 +4243,10 @@ function makeGeom(P,C,L,U,D,I){
   if(P.length===0) return null;
   var g=new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P,3));
+  var vcount = P.length/3;
+  var FCE = (P.n && P.n.length===vcount) ? P.n : null;
+  if(!FCE){ FCE=[]; for(var _ni=0;_ni<vcount; _ni++) FCE.push(6); }          // never leave the attribute undefined
+  g.setAttribute('aFace', new THREE.Float32BufferAttribute(FCE,1));
   g.setAttribute('aColor', new THREE.Float32BufferAttribute(C,3));
   g.setAttribute('aLight', new THREE.Float32BufferAttribute(L,2));
   g.setAttribute('aUV', new THREE.Float32BufferAttribute(U,2));
@@ -4120,7 +4355,7 @@ function buildAvatarModel(L){ var g=new THREE.Group();
 }
 var playerAvatar=buildAvatarModel(avatarLimbs); playerAvatar.visible=false; var _avBaseY=playerAvatar.position.y||0;
 scene.add(playerAvatar);
-var MOB_NAMES={jellyfish:'Jellyfish', bull:'Bull', ram:'Ram', dolphin:'Dolphin', sea_turtle:'Sea Turtle', abyss_guardian:'Abyssal Guardian', bandit_dwarf:'Dwarven Bandit', bandit_chief:'Bandit Chieftain', voidwarden:'Voidwarden', cogling:'Cogling', steamguard:'Steamguard', runesmith:'Runesmith', sporeling:'Sporeling', slagback:'Slagback', gloomstalker:'Gloomstalker', forgetyrant:'The Forge Tyrant', mimic:'Mimic', skycarver:'Skycarver', valkyrie:'The Valkyrie', sunspirit:'The Sun Spirit', slider:'The Slider', skywisp:'Sky Wisp', skysheep:'Sky Sheep', skywhale:'Sky Whale', warden:'The Warden', cart:'Minecart', cockatrice:'Cockatrice', moa:'Moa', swet:'Swet',  zombie:'Zombie', zombie_villager:'Zombie Villager', zombie_dwarf:'Zombie Dwarf', skeleton:'Skeleton', creeper:'Cogspider', spooler:'Spooler', villager:'Villager', dwarf:'Dwarf', knight:'Knight', cow:'Cow', pig:'Pig', sheep:'Sheep', chicken:'Chicken', horse:'Horse', zombie_horse:'Zombie Horse', skeleton_horse:'Skeleton Horse', seahorse:'Seahorse', fish:'Fish', bird:'Bird', bear:'Bear', boar:'Boar', fox:'Fox', rabbit:'Rabbit', deer:'Deer', dog:'Dog', cat:'Cat', monkey:'Monkey', frog:'Frog', crab:'Crab', bee:'Bee', cinderkin:'Cinderkin', forgewright:'Forgewright' };
+var MOB_NAMES={moon_crawler:'Moon Crawler', grey:'Grey', hive_queen:'Hive Queen', jellyfish:'Jellyfish', bull:'Bull', ram:'Ram', dolphin:'Dolphin', sea_turtle:'Sea Turtle', abyss_guardian:'Abyssal Guardian', bandit_dwarf:'Dwarven Bandit', bandit_chief:'Bandit Chieftain', voidwarden:'Voidwarden', cogling:'Cogling', steamguard:'Steamguard', runesmith:'Runesmith', sporeling:'Sporeling', slagback:'Slagback', gloomstalker:'Gloomstalker', forgetyrant:'The Forge Tyrant', mimic:'Mimic', skycarver:'Skycarver', valkyrie:'The Valkyrie', sunspirit:'The Sun Spirit', slider:'The Slider', skywisp:'Sky Wisp', skysheep:'Sky Sheep', skywhale:'Sky Whale', warden:'The Warden', cart:'Minecart', cockatrice:'Cockatrice', moa:'Moa', swet:'Swet',  zombie:'Zombie', zombie_villager:'Zombie Villager', zombie_dwarf:'Zombie Dwarf', skeleton:'Skeleton', creeper:'Cogspider', spooler:'Spooler', villager:'Villager', dwarf:'Dwarf', knight:'Knight', cow:'Cow', pig:'Pig', sheep:'Sheep', chicken:'Chicken', horse:'Horse', zombie_horse:'Zombie Horse', skeleton_horse:'Skeleton Horse', seahorse:'Seahorse', fish:'Fish', bird:'Bird', bear:'Bear', boar:'Boar', fox:'Fox', rabbit:'Rabbit', deer:'Deer', dog:'Dog', cat:'Cat', monkey:'Monkey', frog:'Frog', crab:'Crab', bee:'Bee', cinderkin:'Cinderkin', forgewright:'Forgewright' };
 var _shadowTex=null;
 function shadowTexture(){ if(_shadowTex) return _shadowTex; var c=document.createElement('canvas'); c.width=c.height=64; var x=c.getContext('2d'); var g=x.createRadialGradient(32,32,2,32,32,31); g.addColorStop(0,'rgba(0,0,0,0.75)'); g.addColorStop(0.55,'rgba(0,0,0,0.45)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); _shadowTex=new THREE.CanvasTexture(c); _shadowTex.needsUpdate=true; return _shadowTex; }
 function makeBlobShadow(sz){ var mat=new THREE.MeshBasicMaterial({map:shadowTexture(), transparent:true, opacity:0.7, depthWrite:false, depthTest:false, fog:false}); var m=new THREE.Mesh(new THREE.PlaneGeometry(sz,sz), mat); m.rotation.x=-Math.PI/2; m.renderOrder=999; scene.add(m); return m; }
@@ -4781,10 +5016,10 @@ function tickWeather(dt){
   rainAmt += (target-rainAmt)*Math.min(1,dt*0.5);
   if(rainAmt<0.01) stopRainSound(); else if(actx && rainAmt>0.05) startRainSound();
   // ---- keep liquids settling around the player, so pockets dug earlier fill in too ----
-  if(frame%(IS_MOBILE?24:12)===3 && _liqQ.length<400){   // don't pile more work on while a flood is already running
+  if(frame%(IS_MOBILE?48:24)===3 && _liqQ.length<200){   // don't pile more work on while a flood is already running
     try{
       var _lx0=Math.floor(Player.pos.x), _ly0=Math.floor(Player.pos.y), _lz0=Math.floor(Player.pos.z);
-      for(var _lt=0;_lt<(IS_MOBILE?14:26);_lt++){
+      for(var _lt=0;_lt<(IS_MOBILE?8:18);_lt++){
         var _lx=_lx0+((Math.random()*24)|0)-12;
         var _lz=_lz0+((Math.random()*24)|0)-12;
         var _ly=_ly0+((Math.random()*16)|0)-9;
@@ -4822,6 +5057,7 @@ function tickWeather(dt){
       for(var _sx=-3;_sx<=3;_sx+=3) for(var _sz=-3;_sz<=3;_sz+=3){
         var _sb=World.getBlockLoaded(_ax+_sx,_ay,_az+_sz);
         if(_sb===B.PRISMARINE_BRICK || _sb===B.DARK_PRISMARINE) unlock('monument_diver');
+        if(_sb===B.MOON_PLATE || _sb===B.BEACON_CORE) unlock('moon_base');
         if(_sb===B.QUEST_BOARD) unlock('villager_found');
       }
     }catch(_){ }
@@ -4890,13 +5126,16 @@ scene.fog = new THREE.Fog(0x8fc6ff, fogNear, fogFar);
 scene.fog.color = fogColorU.value;   // share the live color so sky/weather tints carry to fogged meshes (plants, mobs)
 
 var chunkVert=[
-  'attribute vec3 aColor; attribute vec2 aLight; attribute vec2 aUV; attribute float aDecor;',
+  'attribute vec3 aColor; attribute vec2 aLight; attribute vec2 aUV; attribute float aDecor; attribute float aFace;',
   'uniform float uSun, uFogNear, uFogFar;',
   'varying vec3 vColor; varying float vFog; varying vec3 vWorld; varying vec2 vUV; varying float vDecor;',
+  // face index and sky exposure share one slot: mobile GPUs only guarantee 8 varying vectors
+  'varying vec2 vNS;',
   'void main(){',
   ' vec4 wp = modelMatrix * vec4(position,1.0);',
   ' vWorld = wp.xyz;',
   ' vUV = aUV; vDecor = aDecor;',
+  ' vNS = vec2(aFace, aLight.x);',
   ' vec4 mv = modelViewMatrix * vec4(position,1.0);',
   ' gl_Position = projectionMatrix * mv;',
   ' float light = max(aLight.x*uSun, aLight.y);',
@@ -4978,6 +5217,49 @@ function chunkFrag(alpha, grain){
     '     float dr=abs(fract(uv.y*3.0)-0.5);',
     '     dc*=0.82+0.3*smoothstep(0.05,0.45,dr);',
     '     dc*=0.94+0.12*n2(uv*8.0);',
+    '   } else if(base==85.0){',                          // STATION PLATING: riveted panels, scuffed and old
+    '     float pl=step(0.5,fract(uv.x*2.0))*step(0.5,fract(uv.y*2.0));',
+    '     dc*=0.90+0.14*pl;',
+    '     float rv=1.0-smoothstep(0.05,0.11,length(fract(uv*4.0)-0.5));',
+    '     dc=mix(dc, vec3(0.80,0.82,0.86), rv*0.55);',
+    '     dc*=0.92+0.14*n2(uv*9.0);',
+    '   } else if(base==86.0){',                          // BEACON: pulsing signal rings
+    '     float rr=length(uv-0.5);',
+    '     float ring=sin(rr*26.0)*0.5+0.5;',
+    '     dc=mix(vec3(0.08,0.22,0.30), vec3(0.45,0.95,1.0), ring*(1.0-smoothstep(0.1,0.5,rr)));',
+    '     dc+=vec3(0.10,0.35,0.42)*(1.0-smoothstep(0.0,0.36,rr));',
+    '   } else if(base==87.0){',                          // ALIEN EGG: veined violet sac
+    '     float vn=n2(uv*5.0)+0.5*n2(uv*11.0);',
+    '     dc=mix(vec3(0.34,0.22,0.46), vec3(0.66,0.50,0.82), smoothstep(0.4,1.0,vn));',
+    '     float vein=1.0-smoothstep(0.0,0.09,abs(sin(uv.y*9.0+vn*2.4)));',
+    '     dc=mix(dc, vec3(0.90,0.62,1.0), vein*0.55);',
+    '   } else if(base==88.0){',                          // AGED CHEESE: rind with holes
+    '     float ch2=n2(uv*6.0);',
+    '     dc*=0.88+0.2*ch2;',
+    '     float hole=1.0-smoothstep(0.06,0.13,length(fract(uv*3.0)-0.5));',
+    '     dc=mix(dc, vec3(0.52,0.44,0.18), hole*0.7);',
+    '   } else if(base==80.0){',                          // URANIUM ORE: sickly green nuggets that glow faintly
+    '     float un=n2(uv*7.0);',
+    '     float ug=smoothstep(0.62,0.9,un);',
+    '     dc=mix(dc, vec3(0.36,0.86,0.42), ug);',
+    '     dc+=vec3(0.06,0.20,0.08)*ug;',
+    '   } else if(base==81.0){',                          // LAPIS ORE: deep blue flecks in stone
+    '     float ln2=n2(uv*8.0);',
+    '     dc=mix(dc, vec3(0.13,0.28,0.75), smoothstep(0.60,0.88,ln2));',
+    '   } else if(base==82.0){',                          // MOO SHRINE: black-and-white hide patches
+    '     float mp=n2(uv*3.4)+0.45*n2(uv*7.1);',
+    '     float hide=step(0.72,mp);',
+    '     dc=mix(vec3(0.94,0.93,0.90), vec3(0.10,0.09,0.09), hide);',
+    '     dc*=0.92+0.16*n2(uv*13.0);',
+    '   } else if(base==83.0){',                          // TELEPORTER: violet energy lattice
+    '     float tg=abs(fract(uv.x*4.0)-0.5)+abs(fract(uv.y*4.0)-0.5);',
+    '     dc=mix(vec3(0.18,0.12,0.30), vec3(0.62,0.42,1.0), 1.0-smoothstep(0.1,0.5,tg));',
+    '     dc+=vec3(0.20,0.10,0.35)*(1.0-smoothstep(0.0,0.28,tg));',
+    '   } else if(base==84.0){',                          // REACTOR: hazard plating with a hot green core
+    '     float hz=step(0.5,fract((uv.x+uv.y)*4.0));',
+    '     dc=mix(vec3(0.16,0.20,0.17), vec3(0.34,0.58,0.38), hz);',
+    '     float core=1.0-smoothstep(0.10,0.34,length(uv-0.5));',
+    '     dc=mix(dc, vec3(0.55,1.0,0.62), core*0.85);',
     '   } else if(base==79.0){',                          // COOKING POT: riveted iron cauldron with a stew line and firelight
     '     float rim=step(uv.y,0.16);',
     '     float band=step(abs(fract(uv.y*3.0)-0.5),0.06);',
@@ -5140,7 +5422,24 @@ function chunkFrag(alpha, grain){
     '     dc=mix(dc, min(ore*1.5,vec3(1.0)), nug*step(dd,0.16)*0.9*vDetail);',        // bright centre pixel
     '   } else if(base>=11.0){ dc = mix(dc, blockTex(base, face, uv, vWorld, dc), vDetail); }',
     ' }',
+    // ---- directional daylight: faces angled toward the sun catch it, the rest fall into cool shade ----
+    ' vec3 N = faceNormal(vNS.x);',
+    ' float skyAmt = vNS.y;',
+    ' float ndl = max(dot(N, uSunDir), 0.0);',
+    ' float wrap = ndl*0.72 + 0.28;',                                   // wrapped lambert keeps shadow sides readable
+    ' float upFace = max(N.y, 0.0);',
+    ' vec3 sunLit = uSunCol * wrap;',
+    ' vec3 skyLit = uSkyCol * (0.34 + 0.42*upFace);',                   // ambient bounced down out of the sky
+    ' vec3 lightMix = mix(vec3(1.0), sunLit + skyLit, skyAmt*uSun);',     // only daylight-exposed faces get sculpted
+    ' dc *= lightMix;',
+    // a soft sheen where a face turns edge-on to the sun, so big flats read as surfaces
+    ' float sheen = 1.0 - abs(dot(N, normalize(uCamPos - vWorld)));',
+    ' sheen = sheen*sheen*sheen;',
+    ' dc += uSunCol * sheen * 0.045 * skyAmt * uSun;',
     ' dc = torchLit(dc, vWorld);',
+    // ---- aerial perspective: distant terrain washes toward the sky colour before the fog takes it ----
+    ' float aerial = (1.0-vFog)*0.34;',
+    ' dc = mix(dc, uSkyCol, aerial*skyAmt*uSun);',
     ' vec3 c = mix(uFogColor, dc, vFog);',
     ' float _wa = 1.0;'
   ] : [
@@ -5179,6 +5478,10 @@ function chunkFrag(alpha, grain){
     ' if(isLeaf>0.5){ float ln = 0.5 + 0.25*sin(vWorld.x*3.1 + vWorld.y*1.7) + 0.25*sin(vWorld.z*3.7 - vWorld.y*2.1) + 0.2*sin((vWorld.x+vWorld.z)*6.3);',
     '   wc *= 0.8 + 0.3*ln;',
     '   wc *= 1.0 - 0.4*step(ln, 0.34); }',
+    // transparent surfaces take the same coloured daylight as everything else
+    ' vec3 Nt = faceNormal(vNS.x);',
+    ' float ndlT = max(dot(Nt, uSunDir), 0.0);',
+    ' wc *= mix(vec3(1.0), uSunCol*(ndlT*0.62+0.38) + uSkyCol*0.36, vNS.y*uSun);',
     ' vec3 _lvKeep = wc;',
     ' wc = torchLit(wc, vWorld);',
     ' wc = mix(wc, _lvKeep, isLava);',   // molten rock lights itself
@@ -5220,22 +5523,28 @@ function chunkFrag(alpha, grain){
   ] : [];
   return ['precision highp float;',
     'varying vec3 vColor; varying float vFog; varying vec3 vWorld; varying vec2 vUV; varying float vDecor;',
-    'uniform vec3 uFogColor; uniform vec4 uTorch[16]; uniform int uTorchN; uniform float uTorchFlk; uniform float uSun; uniform float uTime;'].concat(grain?['uniform vec3 uCamPos;']:[]).concat([
+    'varying vec2 vNS;',
+    'uniform vec3 uFogColor; uniform vec4 uTorch[16]; uniform int uTorchN; uniform float uTorchFlk; uniform float uSun; uniform float uTime;',
+    'uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uSkyCol;',
+    'vec3 faceNormal(float f){ if(f<0.5) return vec3(1.0,0.0,0.0); if(f<1.5) return vec3(-1.0,0.0,0.0); if(f<2.5) return vec3(0.0,1.0,0.0); if(f<3.5) return vec3(0.0,-1.0,0.0); if(f<4.5) return vec3(0.0,0.0,1.0); if(f<5.5) return vec3(0.0,0.0,-1.0); return vec3(0.0,1.0,0.0); }'].concat(grain?['uniform vec3 uCamPos;']:[]).concat([
     'vec3 torchLit(vec3 col, vec3 wp){ float tl=0.0; for(int i=0;i<16;i++){ if(i>=uTorchN) break; vec3 d=wp-uTorch[i].xyz; float dd=dot(d,d); float f=clamp(1.0-dd*0.0022,0.0,1.0); f=f*f; tl+=f*uTorch[i].w; } tl=min(tl*uTorchFlk,1.0); vec3 warm=vec3(1.0,0.74,0.5); return col*(1.0+warm*tl*0.46)+warm*tl*0.13; }'
     ]).concat(helpers).concat([
     'void main(){']).concat(body).concat([' gl_FragColor=vec4(c, _wa);','}']).join('\n');
 }
 var torchUVals=[]; for(var _ti=0;_ti<16;_ti++) torchUVals.push(new THREE.Vector4(0,0,0,0));
+var sunDirU={value:new THREE.Vector3(0.4,0.85,0.3)};
+var sunColU={value:new THREE.Color(1,1,1)};
+var skyColU={value:new THREE.Color(0.55,0.68,0.9)};
 var torchU={value:torchUVals}, torchNU={value:0}, torchFlkU={value:1.0};
 var chunkMat=new THREE.ShaderMaterial({
-  uniforms:{ uSun:sunU, uFogColor:fogColorU, uFogNear:{value:fogNear}, uFogFar:{value:fogFar}, uTime:{value:0}, uTorch:torchU, uTorchN:torchNU, uTorchFlk:torchFlkU, uCamPos:{value:new THREE.Vector3()} },
+  uniforms:{ uSun:sunU, uFogColor:fogColorU, uFogNear:{value:fogNear}, uFogFar:{value:fogFar}, uTime:{value:0}, uTorch:torchU, uTorchN:torchNU, uTorchFlk:torchFlkU, uCamPos:{value:new THREE.Vector3()}, uSunDir:sunDirU, uSunCol:sunColU, uSkyCol:skyColU },
   vertexShader: chunkVert,
   fragmentShader: chunkFrag('1.0', true)
 });
 var chunkMatT=chunkMat.clone();
 chunkMatT.transparent=true; chunkMatT.depthWrite=false;
 chunkMatT.fragmentShader=chunkFrag('0.97', false);
-chunkMatT.uniforms={ uSun:sunU, uFogColor:fogColorU, uFogNear:{value:fogNear}, uFogFar:{value:fogFar}, uTime:{value:0}, uTorch:torchU, uTorchN:torchNU, uTorchFlk:torchFlkU };
+chunkMatT.uniforms={ uSun:sunU, uFogColor:fogColorU, uFogNear:{value:fogNear}, uFogFar:{value:fogFar}, uTime:{value:0}, uTorch:torchU, uTorchN:torchNU, uTorchFlk:torchFlkU , uSunDir:sunDirU, uSunCol:sunColU, uSkyCol:skyColU};
 chunkMatT.needsUpdate=true;
 function setRenderDist(n){ RENDER_DIST=n; var fn=(n-1)*CHUNK, ff=(n+0.4)*CHUNK;
   chunkMat.uniforms.uFogNear.value=fn; chunkMat.uniforms.uFogFar.value=ff;
@@ -5395,6 +5704,7 @@ function ensurePlantMats(){ if(plantAtlasMat) return;
 function pushPad(pos,uv,ix,ref, wx,wy,wz){
   // a flat lily leaf lying on the water surface
   if(ref.c){ for(var _q4=0;_q4<4;_q4++) ref.c.push(0.30,0.66,0.28); }
+  if(pos.n){ for(var _pn=0;_pn<4;_pn++) pos.n.push(6); }        // 6 = flat overhead light, for foliage
   var base=pos.length/3, y=wy+0.08, m=0.03;
   var u0=29/PLANT_N, u1=30/PLANT_N;
   pos.push(wx+m,y,wz+m, wx+1-m,y,wz+m, wx+1-m,y,wz+1-m, wx+m,y,wz+1-m);
@@ -5403,6 +5713,7 @@ function pushPad(pos,uv,ix,ref, wx,wy,wz){
   ix.push(base,base+2,base+1, base,base+3,base+2);
 }
 function pushCross(pos,uv,ix,ref, cx,by,cz,half,h, cell, tr,tg,tb){
+  if(pos.n){ for(var _cn=0;_cn<8;_cn++) pos.n.push(6); }       // foliage takes flat overhead light
   if(ref.c){ var _r=(tr==null?1:tr),_g=(tg==null?1:tg),_b=(tb==null?1:tb); for(var _q3=0;_q3<8;_q3++) ref.c.push(_r,_g,_b); }
   var y0=by,y1=by+h, u0=cell/PLANT_N, u1=(cell+1)/PLANT_N;
   var quads=[[cx-half,cz-half,cx+half,cz+half],[cx-half,cz+half,cx+half,cz-half]];
@@ -5530,9 +5841,15 @@ function repairChunks(){
   for(var k in World.chunks){ World.chunks[k].dirty=true; }
   try{ toast('Repairing chunks\u2026'+(n?(' (removed '+n+' ghost meshes)'):'')); }catch(_){ }
 }
-function processBuildQueue(budget){
+function processBuildQueue(budget, msBudget){
   var n=0;
-  while(buildQueue.length && n<budget){ var ch=buildQueue.shift();
+  var _t0 = msBudget ? (performance.now?performance.now():Date.now()) : 0;
+  while(buildQueue.length && n<budget){
+    if(msBudget && n>0){
+      var _el=(performance.now?performance.now():Date.now())-_t0;
+      if(_el>msBudget) break;                // stop on time, not on count
+    }
+    var ch=buildQueue.shift();
     // only rebuild if this chunk is still the loaded chunk for its coords — a chunk that was
     // queued dirty and then unloaded would otherwise build an orphan mesh with no block data
     // behind it (a phantom you can see but walk straight through).
@@ -6004,6 +6321,36 @@ function tryHarvest(matureOnly){
   var ch=World.getChunk(hit.x>>4,hit.z>>4,false); if(ch) buildPlantMesh(ch);
   sfxBreak(); triggerHandSwing(); return true;
 }
+// ---- blocks that obey gravity, the way sand and gravel do ----
+var _fallQ=[], _fallSeen={};
+function isFallBlock(id){ return id===B.SAND || id===B.RED_SAND || id===B.GRAVEL; }
+function queueFall(x,y,z){
+  if(y<1||y>=WORLD_H) return;
+  if(_fallQ.length>4000) return;
+  var k=x+','+y+','+z;
+  if(_fallSeen[k]) return;
+  _fallSeen[k]=1; _fallQ.push([x,y,z]);
+}
+function canFallInto(id){ return id===B.AIR || id===B.WATER || id===B.SWAMP_WATER || id===B.LAVA || (blk(id) && blk(id).thin); }
+function processFalling(){
+  if(!_fallQ.length) return;
+  var budget=IS_MOBILE?60:140;
+  while(_fallQ.length && budget-- > 0){
+    var c=_fallQ.shift();
+    var x=c[0], y=c[1], z=c[2];
+    delete _fallSeen[x+','+y+','+z];
+    var id=World.getBlockLoaded(x,y,z);
+    if(!isFallBlock(id)) continue;
+    var below=World.getBlockLoaded(x,y-1,z);
+    if(!canFallInto(below)) continue;
+    // slide down one block, then keep checking further down and re-check what was above
+    World.setBlock(x,y,z,B.AIR,true);
+    World.setBlock(x,y-1,z,id,true);
+    queueFall(x,y-1,z);
+    queueFall(x,y+1,z);
+    queueFall(x+1,y,z); queueFall(x-1,y,z); queueFall(x,y,z+1); queueFall(x,y,z-1);
+  }
+}
 var _liqQ=[], _liqSeen={};
 function queueLiquid(x,y,z,d){
   if(y<1||y>=WORLD_H) return;
@@ -6037,41 +6384,102 @@ function flowDepthAt(x,y,z){
   var v=World.flowD[x+','+y+','+z];
   return (v==null) ? 0 : v;                       // anything the world generated is a full source
 }
+function setFlowDepth(x,y,z,d){ World.flowD[x+','+y+','+z]=d; _flowCount++; }
+function clearFlowDepth(x,y,z){ delete World.flowD[x+','+y+','+z]; }
+function isSourceLiquid(x,y,z){
+  // a source is any liquid the world generated, a bucket placed, or one the map marks depth 0
+  return isLiquidId(World.getBlockLoaded(x,y,z)) && flowDepthAt(x,y,z)===0;
+}
 function processLiquid(){
   if(!_liqQ.length) return;
   if(!World.flowD) World.flowD={};
   if(_flowCount>60000){ World.flowD={}; _flowCount=0; }   // periodic sweep so the map never grows forever
   var budget=IS_MOBILE?150:350;                    // keep big floods smooth on phones
+  var nb=[[1,0],[-1,0],[0,1],[0,-1]];
   while(_liqQ.length && budget-- > 0){
     var c=_liqQ.shift();
     var x=c[0], y=c[1], z=c[2];
     delete _liqSeen[x+','+y+','+z];
-    if(World.getBlockLoaded(x,y,z)!==B.AIR) continue;
+    var here=World.getBlockLoaded(x,y,z);
 
-    // does anything pour into this empty cell?
+    // ---- an existing flow whose supply is gone must drain away again ----
+    if(isLiquidId(here)){
+      var myD=flowDepthAt(x,y,z);
+      if(myD>0){
+        var stillFed=false, bestD=99;
+        if(isLiquidId(World.getBlockLoaded(x,y+1,z))) { stillFed=true; bestD=0; }
+        for(var q=0;q<4;q++){
+          var qx=x+nb[q][0], qz=z+nb[q][1];
+          if(!isLiquidId(World.getBlockLoaded(qx,y,qz))) continue;
+          var qd=flowDepthAt(qx,y,qz)+1;
+          if(qd<bestD) bestD=qd;
+        }
+        var reachH=(here===B.LAVA)?LAVA_REACH:WATER_REACH;
+        if(bestD>reachH){                          // nothing feeds it any more: it dries up
+          clearFlowDepth(x,y,z);
+          World.setBlock(x,y,z,B.AIR,true);
+          queueLiquid(x,y+1,z,0);
+          for(var q2=0;q2<4;q2++) queueLiquid(x+nb[q2][0],y,z+nb[q2][1],0);
+          queueLiquid(x,y-1,z,0);
+          continue;
+        }
+        if(bestD!==myD && bestD<99){ setFlowDepth(x,y,z,bestD);
+          for(var q3=0;q3<4;q3++) queueLiquid(x+nb[q3][0],y,z+nb[q3][1],0);
+          queueLiquid(x,y-1,z,0);
+        }
+      }
+      continue;
+    }
+
+    if(here!==B.AIR) continue;
+
+    // ---- does anything pour into this empty cell? ----
     var src=0, newD=99;
     var up=World.getBlockLoaded(x,y+1,z);
     if(isLiquidId(up)){ src=up; newD=0; }          // falling liquid arrives at full strength
-    var nb=[[1,0],[-1,0],[0,1],[0,-1]];
+    var adjSources=0, adjWater=0;
     for(var i=0;i<4;i++){
       var nx=x+nb[i][0], nz=z+nb[i][1];
       var b2=World.getBlockLoaded(nx,y,nz);
       if(!isLiquidId(b2)) continue;
+      if(b2!==B.LAVA){ adjWater++; if(flowDepthAt(nx,y,nz)===0) adjSources++; }
       var cand=flowDepthAt(nx,y,nz)+1;
       if(cand<newD){ newD=cand; if(!src) src=b2; }
     }
     if(!src) continue;
 
     var isW=(src!==B.LAVA);
+
+    // ---- two water sources meeting on solid ground make a new source, as they should ----
+    if(isW && adjSources>=2 && !canFallInto(World.getBlockLoaded(x,y-1,z))){
+      setFlowDepth(x,y,z,0);
+      World.setBlock(x,y,z,src,true);
+      queueLiquid(x,y-1,z,0);
+      for(var i2=0;i2<4;i2++) queueLiquid(x+nb[i2][0],y,z+nb[i2][1],0);
+      continue;
+    }
+
     var reach=isW?WATER_REACH:LAVA_REACH;
     if(newD>reach) continue;                       // too far from any source - the flow dies out here
 
-    World.flowD[x+','+y+','+z]=newD; _flowCount++;
+    // ---- lava meeting water turns to stone, the classic interaction ----
+    if(!isW){
+      var touchedWater=false;
+      for(var i3=0;i3<4;i3++){ var wb=World.getBlockLoaded(x+nb[i3][0],y,z+nb[i3][1]);
+        if(wb===B.WATER||wb===B.SWAMP_WATER) touchedWater=true; }
+      if(World.getBlockLoaded(x,y+1,z)===B.WATER) touchedWater=true;
+      if(touchedWater){
+        World.setBlock(x,y,z, (newD===0? B.OBSIDIAN : B.COBBLE), true);
+        try{ spawnSteam(x+0.5,y+0.9,z+0.5,0xd8d8d8); sfxPlace(); }catch(_){ }
+        continue;
+      }
+    }
+
+    setFlowDepth(x,y,z,newD);
     World.setBlock(x,y,z,src,true);
 
     queueLiquid(x,y-1,z,0);                        // always try to fall first
-    queueLiquid(x+1,y,z,0); queueLiquid(x-1,y,z,0);
-    queueLiquid(x,y,z+1,0); queueLiquid(x,y,z-1,0);
+    for(var i4=0;i4<4;i4++) queueLiquid(x+nb[i4][0],y,z+nb[i4][1],0);
   }
 }
 function breakBlock(hit){
@@ -6470,6 +6878,8 @@ function doPlace(){
       sfxClick(); } else { toast('Add crops, seeds or plant matter to compost'); }
     return; }
   if(hit.id===B.FURNITURE_BENCH){ openFurnitureBench(); return; }
+  if(hit.id===B.BEACON_CORE){ curTileKey=World.ck(hit.x,hit.y,hit.z); openMoonBeacon(); return; }
+  if(hit.id===B.MOO_SHRINE){ openMooShrine(); return; }
   if(hit.id===B.QUEST_BOARD){ try{ unlock('villager_found'); }catch(_){ } openQuestBoard(); return; }
   if(blk(hit.id).shape==='door'){ toggleDoor(hit.x,hit.y,hit.z); return; }
   if(hit.id===B.FENCE_GATE){ var gt=World.tiles[World.ck(hit.x,hit.y,hit.z)]; if(gt){ gt.open=!gt.open; World.markDirty(hit.x>>4,hit.z>>4); sfxDoor(gt.open); } return; }
@@ -6542,6 +6952,9 @@ function doPlace(){
     var wbx=hit.x+hit.nx, wby=hit.y+hit.ny, wbz=hit.z+hit.nz;
     if(wby>=0 && wby<WORLD_H && World.getBlock(wbx,wby,wbz)===B.AIR){
       World.setBlock(wbx,wby,wbz,B.WATER,true); World.wsrc[World.ck(wbx,wby,wbz)]=1; World.schedWaterAround(wbx,wby,wbz);
+      try{ if(!World.flowD) World.flowD={}; setFlowDepth(wbx,wby,wbz,0);      // a poured bucket is a true source
+        queueLiquid(wbx,wby-1,wbz,0); queueLiquid(wbx+1,wby,wbz,0); queueLiquid(wbx-1,wby,wbz,0);
+        queueLiquid(wbx,wby,wbz+1,0); queueLiquid(wbx,wby,wbz-1,0); }catch(_){ }
       if(gameMode!=='creative') slot.key='BUCKET';
       renderHotbar(); sfxSplash?sfxSplash():sfxPlace(); }
     return;
@@ -6725,6 +7138,19 @@ function doPlace(){
   if(pid===B.SKY_RIFT){ buildPortal(nx,ny,nz,B.SKY_RIFT,B.SKYGATE); if(gameMode!=='creative') consumeSlot(slot,1); renderHotbar(); sfxPlace(pid); toast('\u2601\uFE0F A skyward rift tears open'); return; }
   World.setBlock(nx,ny,nz,pid,true); forceTorchRescan(); rpgMarkPlaced(nx,ny,nz);
   if(blk(pid).log){ World.tiles[World.ck(nx,ny,nz)]={axis: hit.ny!==0?'y':(hit.nx!==0?'x':'z')}; }
+  if(pid===B.PUMP) World.tiles[World.ck(nx,ny,nz)]={type:'pump', cd:0};
+  if(pid===B.TANK) World.tiles[World.ck(nx,ny,nz)]={type:'tank', fluid:null, amount:0};
+  if(pid===B.DEPLOYER) World.tiles[World.ck(nx,ny,nz)]={type:'deployer', slot:null, cd:0, front:[0,-1,0]};
+  if(pid===B.NUKE_REACTOR) World.tiles[World.ck(nx,ny,nz)]={type:'reactor', slot:null, burn:0, burnMax:0, energy:0, heat:0};
+  if(pid===B.TELEPORTER){
+    var _tpk=World.ck(nx,ny,nz);
+    World.tiles[_tpk]={type:'teleporter', link:null, cd:0};
+    // link to the last unlinked teleporter you placed
+    if(Player._lastTP && World.tiles[Player._lastTP] && Player._lastTP!==_tpk){
+      World.tiles[_tpk].link=Player._lastTP; World.tiles[Player._lastTP].link=_tpk;
+      Player._lastTP=null; toast('\uD83C\uDF00 Teleporters linked!');
+    } else { Player._lastTP=_tpk; toast('Teleporter placed \u2014 set another to link them'); }
+  }
   if(pid===B.FURNACE) World.tiles[World.ck(nx,ny,nz)]={type:'furnace', input:null, fuel:null, output:null, burn:0, burnMax:0, cook:0, front:placeFrontFace()};
   if(pid===B.MACERATOR) World.tiles[World.ck(nx,ny,nz)]={type:'macerator', input:null, output:null, grind:0};
   if(pid===B.BLAST_FURNACE) World.tiles[World.ck(nx,ny,nz)]={type:'blastfurnace', input:null, output:null, cook:0};
@@ -7110,6 +7536,21 @@ shaped([['RIVETED_IRON','STEAM_CORE','RIVETED_IRON'],['RIVETED_IRON','EMBERGLOW'
 shaped([['CINDERSTEEL_INGOT','STEAM_CORE','CINDERSTEEL_INGOT'],[null,'BRASS_GEAR',null],[null,'STICK',null]], 'DWARVEN_DRILL', 1);
 shaped([['BLUE_OBSIDIAN','BLUE_OBSIDIAN'],['BLUE_OBSIDIAN','BLUE_OBSIDIAN']], 'VOID_BRICK', 4);
 shapeless([{key:'BAMBOO_CANE',qty:2}], 'STICK', 1);
+shapeless([{key:'LEAVES',qty:3},{key:'COAL',qty:1}], 'RUBBER', 2);
+shaped([['RUBBER','COPPER_INGOT','RUBBER'],['COPPER_INGOT','IRON_INGOT','COPPER_INGOT'],['RUBBER','COPPER_INGOT','RUBBER']], 'CIRCUIT', 1);
+shaped([['CIRCUIT','DIAMOND','CIRCUIT'],['LAPIS','CIRCUIT','LAPIS']], 'ADV_CIRCUIT', 1);
+shaped([['IRON_INGOT','CIRCUIT','IRON_INGOT'],['IRON_INGOT','BUCKET','IRON_INGOT'],['IRON_INGOT','IRON_INGOT','IRON_INGOT']], 'PUMP', 1);
+shaped([['GLASS','IRON_INGOT','GLASS'],['GLASS',null,'GLASS'],['GLASS','IRON_INGOT','GLASS']], 'TANK', 1);
+shaped([['ADV_CIRCUIT','DIAMOND','ADV_CIRCUIT'],['DIAMOND','GOLD_BLOCK','DIAMOND'],['ADV_CIRCUIT','DIAMOND','ADV_CIRCUIT']], 'TELEPORTER', 1);
+shaped([['COBBLE','COBBLE','COBBLE'],['COBBLE','CIRCUIT','COBBLE'],['COBBLE','IRON_INGOT','COBBLE']], 'DEPLOYER', 1);
+shaped([['IRON_INGOT','ADV_CIRCUIT','IRON_INGOT'],['URANIUM','URANIUM','URANIUM'],['IRON_INGOT','ADV_CIRCUIT','IRON_INGOT']], 'NUKE_REACTOR', 1);
+shaped([['ADV_CIRCUIT','DIAMOND','ADV_CIRCUIT'],['REDSTONE','CIRCUIT','REDSTONE'],['IRON_INGOT','IRON_INGOT','IRON_INGOT']], 'MINING_LASER', 1);
+shaped([[null,'IRON_INGOT',null],[null,'IRON_INGOT',null],['IRON_INGOT',null,'IRON_INGOT']], 'WRENCH', 1);
+shaped([['RUBBER','CIRCUIT','RUBBER'],['IRON_INGOT','TANK','IRON_INGOT'],['IRON_INGOT',null,'IRON_INGOT']], 'JETPACK', 1);
+shaped([['ADV_CIRCUIT','DIAMOND','ADV_CIRCUIT'],['DIAMOND','CIRCUIT','DIAMOND']], 'NANO_HELM', 1);
+shaped([['ADV_CIRCUIT',null,'ADV_CIRCUIT'],['DIAMOND','CIRCUIT','DIAMOND'],['DIAMOND','DIAMOND','DIAMOND']], 'NANO_CHEST', 1);
+shaped([['ADV_CIRCUIT','CIRCUIT','ADV_CIRCUIT'],['DIAMOND',null,'DIAMOND'],['DIAMOND',null,'DIAMOND']], 'NANO_LEGS', 1);
+shaped([['DIAMOND',null,'DIAMOND'],['ADV_CIRCUIT',null,'ADV_CIRCUIT']], 'NANO_BOOTS', 1);
 shaped([['PRISMARINE_SHARD','PRISMARINE_SHARD'],['PRISMARINE_SHARD','PRISMARINE_SHARD']], 'PRISMARINE_BRICK', 1);
 shaped([['PRISMARINE_SHARD','PRISMARINE_SHARD','PRISMARINE_SHARD'],['PRISMARINE_SHARD','PRISMARINE_SHARD','PRISMARINE_SHARD']], 'DARK_PRISMARINE', 2);
 shaped([[null,'PRISMARINE_SHARD',null],['PRISMARINE_SHARD','STICK','PRISMARINE_SHARD'],[null,'STICK',null]], 'HARPOON', 1);
@@ -8102,7 +8543,7 @@ function openHopper(tk, keep){
 }
 function openMacerator(tk, keep){
   curTileKey=tk; var tile=World.tiles[tk]; if(!tile){ tile=World.tiles[tk]={type:'macerator',input:null,output:null,grind:0}; }
-  openScreen(); currentScreen='macerator';
+  openScreen(); currentScreen='macerator'; _machSig=machSigOf(tile);
   screenEl.innerHTML=''; var p=document.createElement('div'); p.className='panel';
   var h=document.createElement('h2'); h.textContent='Macerator'; p.appendChild(h);
   var hint=document.createElement('div'); hint.className='small'; hint.style.textAlign='center'; hint.style.opacity='0.8';
@@ -8120,7 +8561,7 @@ function openMacerator(tk, keep){
 }
 function openBlastFurnace(tk, keep){
   curTileKey=tk; var tile=World.tiles[tk]; if(!tile){ tile=World.tiles[tk]={type:'blastfurnace',input:null,output:null,cook:0}; }
-  openScreen(); currentScreen='blastfurnace';
+  openScreen(); currentScreen='blastfurnace'; _machSig=machSigOf(tile);
   screenEl.innerHTML=''; var p=document.createElement('div'); p.className='panel';
   var h=document.createElement('h2'); h.textContent='Blast Furnace'; p.appendChild(h);
   var hint=document.createElement('div'); hint.className='small'; hint.style.textAlign='center'; hint.style.opacity='0.8';
@@ -8138,7 +8579,7 @@ function openBlastFurnace(tk, keep){
 }
 function openRecycler(tk, keep){
   curTileKey=tk; var tile=World.tiles[tk]; if(!tile){ tile=World.tiles[tk]={type:'recycler',input:null,output:null,cook:0}; }
-  openScreen(); currentScreen='recycler'; screenEl.innerHTML=''; var p=document.createElement('div'); p.className='panel';
+  openScreen(); currentScreen='recycler'; _machSig=machSigOf(tile); screenEl.innerHTML=''; var p=document.createElement('div'); p.className='panel';
   var h=document.createElement('h2'); h.textContent='Recycler'; p.appendChild(h);
   var hint=document.createElement('div'); hint.className='small'; hint.style.cssText='text-align:center;opacity:.8;'; hint.textContent='Feeds any junk item in and turns some of it into Scrap. Needs power.'; p.appendChild(hint); p.appendChild(spacer(4));
   var widget=document.createElement('div'); var row=document.createElement('div'); row.className='row'; row.style.justifyContent='center';
@@ -8148,7 +8589,7 @@ function openRecycler(tk, keep){
 }
 function openMassFab(tk, keep){
   curTileKey=tk; var tile=World.tiles[tk]; if(!tile){ tile=World.tiles[tk]={type:'massfab',input:null,output:null,cook:0}; }
-  openScreen(); currentScreen='massfab'; screenEl.innerHTML=''; var p=document.createElement('div'); p.className='panel';
+  openScreen(); currentScreen='massfab'; _machSig=machSigOf(tile); screenEl.innerHTML=''; var p=document.createElement('div'); p.className='panel';
   var h=document.createElement('h2'); h.textContent='Mass Fabricator'; p.appendChild(h);
   var hint=document.createElement('div'); hint.className='small'; hint.style.cssText='text-align:center;opacity:.8;'; hint.textContent='Devours huge amounts of power to fabricate UU-Matter. Add Scrap to speed it up.'; p.appendChild(hint); p.appendChild(spacer(4));
   var widget=document.createElement('div'); var row=document.createElement('div'); row.className='row'; row.style.justifyContent='center';
@@ -8158,7 +8599,7 @@ function openMassFab(tk, keep){
 }
 function openElectricFurnace(tk, keep){
   curTileKey=tk; var tile=World.tiles[tk]; if(!tile){ tile=World.tiles[tk]={type:'elecfurnace',input:null,output:null,cook:0}; }
-  openScreen(); currentScreen='elecfurnace';
+  openScreen(); currentScreen='elecfurnace'; _machSig=machSigOf(tile);
   screenEl.innerHTML=''; var p=document.createElement('div'); p.className='panel';
   var h=document.createElement('h2'); h.textContent='Electric Furnace'; p.appendChild(h);
   var hint=document.createElement('div'); hint.className='small'; hint.style.textAlign='center'; hint.style.opacity='0.8';
@@ -8176,7 +8617,7 @@ function openElectricFurnace(tk, keep){
 }
 function openCompressor(tk, keep){
   curTileKey=tk; var tile=World.tiles[tk]; if(!tile){ tile=World.tiles[tk]={type:'compressor',input:null,output:null,press:0}; }
-  openScreen(); currentScreen='compressor';
+  openScreen(); currentScreen='compressor'; _machSig=machSigOf(tile);
   screenEl.innerHTML=''; var p=document.createElement('div'); p.className='panel';
   var h=document.createElement('h2'); h.textContent='Compressor'; p.appendChild(h);
   var hint=document.createElement('div'); hint.className='small'; hint.style.textAlign='center'; hint.style.opacity='0.8';
@@ -8196,7 +8637,7 @@ var CELL_MAX=16000;
 var GEN_MAX=2000;
 function openGenerator(tk, keep){
   curTileKey=tk; var tile=World.tiles[tk]; if(!tile){ tile=World.tiles[tk]={type:'generator',slot:null,burn:0,burnMax:0,energy:0}; }
-  openScreen(); currentScreen='generator';
+  openScreen(); currentScreen='generator'; _machSig=machSigOf(tile);
   screenEl.innerHTML=''; var p=document.createElement('div'); p.className='panel';
   var h=document.createElement('h2'); h.textContent=tile.cell?'Energy Cell':(tile.solar?'Solar Panel':'Generator'); p.appendChild(h);
   var hint=document.createElement('div'); hint.className='small'; hint.style.cssText='text-align:center;opacity:0.8';
@@ -8566,7 +9007,35 @@ function updateWaypointHud(){
 }
 
 /* ----------------------------- FURNACE TICK ----------------------------- */
-var _furnSig='';
+var _furnSig='', _machSig='';
+function machSigOf(t){
+  // a compact fingerprint of a machine's contents; the panel only rebuilds when this changes
+  if(!t) return '';
+  var out='';
+  var fields=['input','fuel','output','slot','in2','out2'];
+  for(var i=0;i<fields.length;i++){ var sl=t[fields[i]];
+    out += sl ? (sl.key+':'+sl.qty+(sl.dur!=null?':'+Math.round(sl.dur):'')) : '-';
+    out += '|';
+  }
+  return out;
+}
+function machineLiveUpdate(){
+  // refresh only the animated bits in place instead of tearing down the whole window
+  var t=World.tiles[curTileKey]; if(!t) return;
+  var fl=screenEl.querySelector('.furnflame');
+  if(fl){ var lit=(t.burn>0);
+    if(lit && fl.className.indexOf(' on')<0) fl.className='furnflame on';
+    else if(!lit && fl.className.indexOf(' on')>=0) fl.className='furnflame'; }
+  var pb=screenEl.querySelector('.machprog');
+  if(pb){ var pv=(t.cook!=null?t.cook:(t.grind!=null?t.grind/5:(t.progress||0)));
+    pb.style.width=Math.max(0,Math.min(100,pv*100))+'%'; }
+  var eb=screenEl.querySelector('.machenergy');
+  if(eb){ var cap=t.cap||(t.cell?CELL_MAX:GEN_MAX);
+    eb.style.width=Math.max(0,Math.min(100,((t.energy||0)/cap)*100))+'%'; }
+  var sig=machSigOf(t);
+  if(sig!==_machSig){ _machSig=sig; rerenderScreen(); }
+}
+var _furnSigDummy=0;
 function furnSigOf(t){
   if(!t) return '';
   return (t.input?(t.input.key+':'+t.input.qty):'-')+'|'+(t.fuel?(t.fuel.key+':'+t.fuel.qty):'-')+'|'+(t.output?(t.output.key+':'+t.output.qty):'-');
@@ -8783,7 +9252,107 @@ function tickGenerators(dt){
     }
     if(t.burn<0) t.burn=0;
   }
-  if(currentScreen==='generator' && (frame%6===0)) rerenderScreen();
+  if(currentScreen==='generator'){ try{ machineLiveUpdate(); }catch(_){ } }
+}
+function tickTekkit(dt){
+  for(var tk in World.tiles){
+    var t=World.tiles[tk]; if(!t) continue;
+    var p=null;
+    // --- PUMP: draws liquid from below and feeds an adjacent tank ---
+    if(t.type==='pump'){
+      t.cd=(t.cd||0)-dt;
+      if(t.cd<=0){
+        t.cd=0.5; p=tk.split(',');
+        var px=+p[0], py=+p[1], pz=+p[2];
+        if(drawPower(px,py,pz, 4)){
+          var found=null;
+          for(var dy=1;dy<=6;dy++){ var b2=World.getBlockLoaded(px,py-dy,pz);
+            if(isLiquidId(b2)){ found={x:px,y:py-dy,z:pz,id:b2}; break; }
+            if(b2!==B.AIR) break; }
+          if(found){
+            var NBt=[[1,0,0],[-1,0,0],[0,1,0],[0,0,1],[0,0,-1]];
+            for(var ti=0;ti<NBt.length;ti++){
+              var tt=World.tiles[World.ck(px+NBt[ti][0],py+NBt[ti][1],pz+NBt[ti][2])];
+              if(tt && tt.type==='tank' && (tt.amount||0)<16 && (!tt.fluid || tt.fluid===found.id)){
+                tt.fluid=found.id; tt.amount=(tt.amount||0)+1;
+                if(flowDepthAt(found.x,found.y,found.z)!==0){ World.setBlock(found.x,found.y,found.z,B.AIR,true); }
+                break;
+              }
+            }
+          }
+        }
+      }
+    }
+    // --- DEPLOYER: plants, tills and places whatever sits in its slot ---
+    else if(t.type==='deployer'){
+      t.cd=(t.cd||0)-dt;
+      if(t.cd<=0 && t.slot){
+        t.cd=1.2; p=tk.split(',');
+        var dx2=+p[0], dy2=+p[1], dz2=+p[2];
+        if(drawPower(dx2,dy2,dz2, 6)){
+          var fr=t.front||[0,-1,0];
+          var tx=dx2+fr[0], ty=dy2+fr[1], tz=dz2+fr[2];
+          var itD=ITEMS[t.slot.key];
+          if(itD && itD.block!=null && World.getBlockLoaded(tx,ty,tz)===B.AIR){
+            World.setBlock(tx,ty,tz,itD.block,true);
+            t.slot.qty--; if(t.slot.qty<=0) t.slot=null;
+          }
+        }
+      }
+    }
+    // --- FISSION REACTOR: burns uranium into a lot of power, and runs hot ---
+    else if(t.type==='reactor'){
+      p=tk.split(',');
+      if(t.burn>0){
+        t.burn-=dt;
+        t.energy=Math.min(GEN_MAX*4,(t.energy||0)+90*dt);
+        t.heat=Math.min(100,(t.heat||0)+dt*(t.cooled?0.6:3.2));
+        if(frame%20===0){
+          var rx=+p[0], ry=+p[1], rz=+p[2];
+          var water=0, NBr=[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0],[0,-1,0]];
+          for(var ri=0;ri<NBr.length;ri++){ var rb=World.getBlockLoaded(rx+NBr[ri][0],ry+NBr[ri][1],rz+NBr[ri][2]);
+            if(rb===B.WATER||rb===B.SWAMP_WATER) water++; }
+          t.cooled=(water>=4);
+          if(t.heat>60){ try{ spawnSteam(rx+0.5,ry+1.2,rz+0.5, t.heat>85?0xff6a3a:0xdddddd); }catch(_){ } }
+        }
+        if(t.heat>=100){                       // meltdown
+          var mx=+p[0], my=+p[1], mz=+p[2];
+          for(var ex=-3;ex<=3;ex++) for(var ey=-3;ey<=3;ey++) for(var ez=-3;ez<=3;ez++){
+            if(ex*ex+ey*ey+ez*ez>10) continue;
+            var bb2=World.getBlockLoaded(mx+ex,my+ey,mz+ez);
+            if(bb2!==B.AIR && bb2!==B.BEDROCK) World.setBlock(mx+ex,my+ey,mz+ez, (Math.random()<0.3?B.LAVA:B.AIR), true);
+          }
+          delete World.tiles[tk];
+          try{ toast('\u2622\uFE0F The reactor has melted down!'); sfxHurt&&sfxHurt(); }catch(_){ }
+          continue;
+        }
+      } else {
+        t.heat=Math.max(0,(t.heat||0)-dt*2.0);
+        if(t.slot && t.slot.key==='URANIUM' && (t.energy||0)<GEN_MAX*4){
+          t.burn=t.burnMax=40; t.slot.qty--; if(t.slot.qty<=0) t.slot=null;
+        }
+      }
+    }
+    // --- TELEPORTER: linked pairs, step on to travel ---
+    else if(t.type==='teleporter'){
+      t.cd=(t.cd||0)-dt;
+      if(t.cd<=0){
+        p=tk.split(',');
+        var qx=+p[0], qy=+p[1], qz=+p[2];
+        if(Math.abs(Player.pos.x-(qx+0.5))<0.9 && Math.abs(Player.pos.z-(qz+0.5))<0.9 &&
+           Math.abs(Player.pos.y-(qy+1))<1.4 && t.link){
+          if(drawPower(qx,qy,qz, 60)){
+            var lp2=t.link.split(',');
+            Player.pos.set((+lp2[0])+0.5, (+lp2[1])+1.2, (+lp2[2])+0.5);
+            Player.vel.set(0,0,0);
+            t.cd=2.0;
+            var dest=World.tiles[t.link]; if(dest) dest.cd=2.0;
+            try{ spawnSteam(Player.pos.x,Player.pos.y,Player.pos.z,0xc080ff); sfxClick(); toast('\u26A1 Teleported'); }catch(_){ }
+          } else { t.cd=1.0; try{ toast('Teleporter needs power'); }catch(_){ } }
+        }
+      }
+    }
+  }
 }
 function tickMacerators(dt){
   for(var tk in World.tiles){ var t=World.tiles[tk]; if(t.type!=='macerator') continue;
@@ -8797,7 +9366,7 @@ function tickMacerators(dt){
       }
     } else { t.grind=0; }
   }
-  if(currentScreen==='macerator' && (frame%6===0)) rerenderScreen();
+  if(currentScreen==='macerator'){ try{ machineLiveUpdate(); }catch(_){ } }
 }
 // Blast Furnace: powered smelter that DOUBLES ore into ingots (ore only, so no dust double-dipping)
 function tickBlastFurnaces(dt){
@@ -8813,7 +9382,7 @@ function tickBlastFurnaces(dt){
       }
     } else { t.cook=0; }
   }
-  if(currentScreen==='blastfurnace' && (frame%6===0)) rerenderScreen();
+  if(currentScreen==='blastfurnace'){ try{ machineLiveUpdate(); }catch(_){ } }
 }
 function tickElectricFurnaces(dt){
   for(var tk in World.tiles){ var t=World.tiles[tk]; if(t.type!=='elecfurnace') continue;
@@ -8828,14 +9397,14 @@ function tickElectricFurnaces(dt){
         } } else t.cook=Math.max(0,t.cook-dt);
     } else { t.cook=0; }
   }
-  if(currentScreen==='elecfurnace' && (frame%6===0)) rerenderScreen();
+  if(currentScreen==='elecfurnace'){ try{ machineLiveUpdate(); }catch(_){ } }
 }
 function tickRecyclers(dt){
   for(var tk in World.tiles){ var t=World.tiles[tk]; if(t.type!=='recycler') continue;
     if(t.input && (!t.output || (t.output.key==='SCRAP' && t.output.qty<64))){ var pa=tk.split(','), powered=drawPower(+pa[0],+pa[1],+pa[2], 4*dt);
       if(powered){ t.cook+=dt*6; if(t.cook>=5){ t.cook=0; if(Math.random()<0.55){ if(!t.output) t.output={key:'SCRAP',qty:1}; else t.output.qty+=1; } t.input.qty-=1; if(t.input.qty<=0) t.input=null; } } else t.cook=Math.max(0,t.cook-dt);
     } else t.cook=0; }
-  if(currentScreen==='recycler' && (frame%6===0)) rerenderScreen();
+  if(currentScreen==='recycler'){ try{ machineLiveUpdate(); }catch(_){ } }
 }
 function tickMassFabs(dt){
   for(var tk in World.tiles){ var t=World.tiles[tk]; if(t.type!=='massfab') continue;
@@ -8843,7 +9412,7 @@ function tickMassFabs(dt){
       if(powered){ var hasScrap=t.input && t.input.key==='SCRAP'; t.cook += dt*(hasScrap?3.0:1.0);
         if(t.cook>=28){ t.cook=0; if(!t.output) t.output={key:'UU_MATTER',qty:1}; else t.output.qty+=1; if(hasScrap){ t.input.qty-=1; if(t.input.qty<=0) t.input=null; } } } else t.cook=Math.max(0,t.cook-dt);
     } }
-  if(currentScreen==='massfab' && (frame%6===0)) rerenderScreen();
+  if(currentScreen==='massfab'){ try{ machineLiveUpdate(); }catch(_){ } }
 }
 // Monster Spawner: spawns hostiles near the player when they approach a dungeon spawner
 function tickSpawners(dt){
@@ -8875,7 +9444,7 @@ function tickCompressors(dt){
       }
     } else { t.press=0; }
   }
-  if(currentScreen==='compressor' && (frame%6===0)) rerenderScreen();
+  if(currentScreen==='compressor'){ try{ machineLiveUpdate(); }catch(_){ } }
 }
 var QUARRY_R=2;   // mines a (2R+1)x(2R+1) column straight down
 var HARVEST_R=4;  // reaps ripe crops in a (2R+1)x(2R+1) area around it
@@ -9914,7 +10483,7 @@ function makeRabbit(){ var g=new THREE.Group(); g.__mats=[]; function p(w,h,d,c,
 var MOBDEF={
   zombie:{hp:14,w:0.55,h:1.9,sp:2.3,dmg:3}, zombie_villager:{hp:20,w:0.6,h:1.9,sp:2.1,dmg:4}, zombie_dwarf:{hp:18,w:0.6,h:1.42,sp:2.0,dmg:4}, skeleton:{hp:14,w:0.55,h:1.9,sp:2.3,dmg:2},
   spooler:{hp:8,w:0.8,h:0.6,sp:4.0,dmg:0}, creeper:{hp:14,w:0.9,h:0.9,sp:3.0,dmg:3},   // Cogspider: brass boiler-spider
-  skycarver:{hp:40,w:2.4,h:1.4,sp:2.0,dmg:0,passive:true}, skywisp:{hp:8,w:0.5,h:0.5,sp:1.4,dmg:0,passive:true}, cockatrice:{hp:14,w:0.7,h:1.1,sp:3.4,dmg:3}, moa:{hp:20,w:0.8,h:1.7,sp:2.6,dmg:0,passive:true}, swet:{hp:10,w:0.8,h:0.7,sp:2.4,dmg:2}, skysheep:{hp:12,w:0.9,h:1.2,sp:1.6,dmg:0,passive:true}, skywhale:{hp:70,w:3.5,h:2.2,sp:1.2,dmg:0,passive:true}, cart:{hp:20,w:0.9,h:0.7,sp:0,dmg:0,passive:true}, valkyrie:{hp:170,w:0.9,h:2.2,sp:3.6,dmg:7,boss:true}, sunspirit:{hp:200,w:1.2,h:1.2,sp:2.8,dmg:8,boss:true}, jellyfish:{hp:8,w:0.7,h:0.9,sp:0.9,dmg:0,passive:true}, bull:{hp:34,w:1.0,h:1.5,sp:3.0,dmg:6,passive:true}, dolphin:{hp:20,w:0.9,h:0.7,sp:5.0,dmg:0,passive:true}, sea_turtle:{hp:22,w:0.9,h:0.5,sp:1.2,dmg:0,passive:true}, abyss_guardian:{hp:60,w:1.0,h:1.0,sp:3.2,dmg:7}, bandit_dwarf:{hp:26,w:0.6,h:1.45,sp:2.6,dmg:5}, bandit_chief:{hp:90,w:0.75,h:1.7,sp:2.4,dmg:8}, voidwarden:{hp:120,w:1.1,h:2.6,sp:2.6,dmg:10}, cogling:{hp:12,w:0.5,h:0.6,sp:4.4,dmg:3}, steamguard:{hp:70,w:1.0,h:2.1,sp:1.9,dmg:8}, runesmith:{hp:24,w:0.6,h:1.4,sp:1.6,dmg:0,passive:true}, sporeling:{hp:10,w:0.6,h:0.7,sp:1.8,dmg:0,passive:true}, slagback:{hp:38,w:1.1,h:1.3,sp:2.2,dmg:6}, gloomstalker:{hp:26,w:0.7,h:1.8,sp:4.2,dmg:5}, forgetyrant:{hp:220,w:1.6,h:3.0,sp:2.9,dmg:9,boss:true}, mimic:{hp:45,w:0.9,h:0.9,sp:3.0,dmg:5}, slider:{hp:130,w:1.8,h:1.8,sp:3.4,dmg:5,boss:true}, warden:{hp:150,w:0.9,h:2.5,sp:2.7,dmg:6,boss:true}, fish:{hp:3,w:0.4,h:0.3,sp:2.0,dmg:0}, seahorse:{hp:14,w:0.6,h:1.1,sp:3.0,dmg:0,passive:true,water:true}, cow:{hp:14,w:0.8,h:1.3,sp:1.4,dmg:0,passive:true},
+  skycarver:{hp:40,w:2.4,h:1.4,sp:2.0,dmg:0,passive:true}, skywisp:{hp:8,w:0.5,h:0.5,sp:1.4,dmg:0,passive:true}, cockatrice:{hp:14,w:0.7,h:1.1,sp:3.4,dmg:3}, moa:{hp:20,w:0.8,h:1.7,sp:2.6,dmg:0,passive:true}, swet:{hp:10,w:0.8,h:0.7,sp:2.4,dmg:2}, skysheep:{hp:12,w:0.9,h:1.2,sp:1.6,dmg:0,passive:true}, skywhale:{hp:70,w:3.5,h:2.2,sp:1.2,dmg:0,passive:true}, cart:{hp:20,w:0.9,h:0.7,sp:0,dmg:0,passive:true}, valkyrie:{hp:170,w:0.9,h:2.2,sp:3.6,dmg:7,boss:true}, sunspirit:{hp:200,w:1.2,h:1.2,sp:2.8,dmg:8,boss:true}, moon_crawler:{hp:30,w:0.8,h:0.8,sp:3.4,dmg:6}, grey:{hp:44,w:0.6,h:1.6,sp:3.0,dmg:7}, hive_queen:{hp:200,w:1.6,h:2.2,sp:2.2,dmg:12,boss:true}, jellyfish:{hp:8,w:0.7,h:0.9,sp:0.9,dmg:0,passive:true}, bull:{hp:34,w:1.0,h:1.5,sp:3.0,dmg:6,passive:true}, dolphin:{hp:20,w:0.9,h:0.7,sp:5.0,dmg:0,passive:true}, sea_turtle:{hp:22,w:0.9,h:0.5,sp:1.2,dmg:0,passive:true}, abyss_guardian:{hp:60,w:1.0,h:1.0,sp:3.2,dmg:7}, bandit_dwarf:{hp:26,w:0.6,h:1.45,sp:2.6,dmg:5}, bandit_chief:{hp:90,w:0.75,h:1.7,sp:2.4,dmg:8}, voidwarden:{hp:120,w:1.1,h:2.6,sp:2.6,dmg:10}, cogling:{hp:12,w:0.5,h:0.6,sp:4.4,dmg:3}, steamguard:{hp:70,w:1.0,h:2.1,sp:1.9,dmg:8}, runesmith:{hp:24,w:0.6,h:1.4,sp:1.6,dmg:0,passive:true}, sporeling:{hp:10,w:0.6,h:0.7,sp:1.8,dmg:0,passive:true}, slagback:{hp:38,w:1.1,h:1.3,sp:2.2,dmg:6}, gloomstalker:{hp:26,w:0.7,h:1.8,sp:4.2,dmg:5}, forgetyrant:{hp:220,w:1.6,h:3.0,sp:2.9,dmg:9,boss:true}, mimic:{hp:45,w:0.9,h:0.9,sp:3.0,dmg:5}, slider:{hp:130,w:1.8,h:1.8,sp:3.4,dmg:5,boss:true}, warden:{hp:150,w:0.9,h:2.5,sp:2.7,dmg:6,boss:true}, fish:{hp:3,w:0.4,h:0.3,sp:2.0,dmg:0}, seahorse:{hp:14,w:0.6,h:1.1,sp:3.0,dmg:0,passive:true,water:true}, cow:{hp:14,w:0.8,h:1.3,sp:1.4,dmg:0,passive:true},
   pig:{hp:10,w:0.7,h:0.9,sp:1.5,dmg:0,passive:true}, sheep:{hp:10,w:0.8,h:1.2,sp:1.4,dmg:0,passive:true},
   chicken:{hp:4,w:0.4,h:0.7,sp:1.7,dmg:0,passive:true},
   shark:{hp:18,w:0.6,h:0.6,sp:4.4,dmg:4}, crab:{hp:6,w:0.5,h:0.4,sp:1.3,dmg:0,passive:true},
@@ -10064,6 +10633,35 @@ function meshFor(kind){ switch(kind){
     var se3=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.1), new THREE.MeshBasicMaterial({color:0x401808})); se3.position.set(-0.2,0.85,0.55); su.add(se3);
     var se4=se3.clone(); se4.position.x=0.2; su.add(se4);
     return su; }
+  case 'moon_crawler':{ var mc=new THREE.Group(); mc.__mats=[]; function _mc(w,h,d,c,x,y,z){ return partMesh(mc,w,h,d,c,x,y,z); }
+    _mc(0.72,0.36,0.86,0x6a5a78,0,0.5,0);                          // low armoured carapace
+    _mc(0.58,0.16,0.7,0x8a76a0,0,0.68,0);
+    _mc(0.34,0.28,0.3,0x5a4c68,0,0.48,0.56);                       // blunt head
+    _mc(0.1,0.1,0.05,0x7ef0d0,-0.11,0.54,0.7); _mc(0.1,0.1,0.05,0x7ef0d0,0.11,0.54,0.7);
+    _mc(0.28,0.1,0.16,0x3e3448,0,0.38,0.66);                       // mandibles
+    var mlg=[], mp=[[-0.42,0.3],[0.42,0.3],[-0.42,-0.1],[0.42,-0.1],[-0.36,-0.42],[0.36,-0.42]];
+    for(var mi=0;mi<mp.length;mi++) mlg.push(_mc(0.12,0.42,0.12,0x4e4258,mp[mi][0],0.24,mp[mi][1]));
+    mc.userData.legs=mlg; return mc; }
+  case 'grey':{ var gy=new THREE.Group(); gy.__mats=[]; function _gy(w,h,d,c,x,y,z){ return partMesh(gy,w,h,d,c,x,y,z); }
+    _gy(0.44,0.62,0.28,0xb8c4b0,0,0.95,0);                         // slight body
+    _gy(0.5,0.5,0.44,0xc8d4c0,0,1.46,0);                           // oversized cranium
+    _gy(0.34,0.2,0.06,0x14181c,0,1.44,0.23);                       // huge black eyes
+    _gy(0.13,0.19,0.05,0x000000,-0.11,1.45,0.25); _gy(0.13,0.19,0.05,0x000000,0.11,1.45,0.25);
+    var ga=_gy(0.1,0.56,0.1,0xb8c4b0,-0.3,0.92,0), gb=_gy(0.1,0.56,0.1,0xb8c4b0,0.3,0.92,0);
+    _gy(0.12,0.44,0.12,0xa8b4a0,-0.11,0.4,0); _gy(0.12,0.44,0.12,0xa8b4a0,0.11,0.4,0);
+    _gy(0.16,0.16,0.06,0x7ef0d0,0,1.2,0.2);                        // glowing collar light
+    gy.userData.arms=[ga,gb]; return gy; }
+  case 'hive_queen':{ var hq=new THREE.Group(); hq.__mats=[]; function _hq(w,h,d,c,x,y,z){ return partMesh(hq,w,h,d,c,x,y,z); }
+    _hq(1.5,1.0,1.9,0x7a4a90,0,1.2,0);                             // vast abdomen
+    _hq(1.2,0.3,1.6,0xa068c0,0,1.78,0);
+    _hq(0.9,0.8,0.9,0x6a3e80,0,1.5,1.2);                           // thorax
+    _hq(0.7,0.62,0.6,0x8a56a8,0,1.66,1.8);                         // crowned head
+    _hq(0.16,0.5,0.16,0xd8a0f0,-0.22,2.1,1.8); _hq(0.16,0.5,0.16,0xd8a0f0,0.22,2.1,1.8);
+    _hq(0.16,0.16,0.06,0xff6ad0,-0.18,1.72,2.06); _hq(0.16,0.16,0.06,0xff6ad0,0.18,1.72,2.06);
+    _hq(0.5,0.16,0.3,0x3e2448,0,1.42,2.02);                        // jaws
+    var hl=[], hp=[[-0.72,0.7],[0.72,0.7],[-0.78,0.0],[0.78,0.0],[-0.68,-0.7],[0.68,-0.7]];
+    for(var hi=0;hi<hp.length;hi++) hl.push(_hq(0.18,0.8,0.18,0x5a3468,hp[hi][0],0.6,hp[hi][1]));
+    hq.userData.legs=hl; return hq; }
   case 'jellyfish':{ var jf=new THREE.Group(); jf.__mats=[]; function _jf(w,h,d,c,x,y,z){ return partMesh(jf,w,h,d,c,x,y,z); }
     var tint=[0xff9ad4,0x9ad4ff,0xc4a0ff,0xffd48a][(Math.random()*4)|0];
     var bell=_jf(0.62,0.34,0.62,tint,0,0.7,0);                          // translucent bell
@@ -10892,6 +11490,14 @@ function tickEntities(dt){
     if(e && e.hp!=null && e.hp<=0 && e.kind==='abyss_guardian' && !e._wd){ e._wd=1; var _gx2=Math.floor(e.pos.x),_gy2=Math.floor(e.pos.y),_gz2=Math.floor(e.pos.z);
       spawnDrop(_gx2,_gy2+1,_gz2,'PRISMARINE_SHARD',2+(Math.random()*3|0));
       if(Math.random()<0.25) spawnDrop(_gx2,_gy2+1,_gz2,'PEARL',1); try{ questOnKill(e.kind); }catch(_){ } }
+    if(e && e.hp!=null && e.hp<=0 && (e.kind==='grey'||e.kind==='hive_queen') && !e._wd){ e._wd=1;
+      var _ax=Math.floor(e.pos.x),_ay=Math.floor(e.pos.y),_az=Math.floor(e.pos.z);
+      spawnDrop(_ax,_ay+1,_az,'ALIEN_ALLOY', e.kind==='hive_queen'?6:1+(Math.random()*2|0));
+      if(e.kind==='hive_queen'){ spawnDrop(_ax,_ay+1,_az,'MOONSTONE',8); spawnDrop(_ax,_ay+1,_az,'DIAMOND',3); toast('The Hive Queen collapses.'); }
+      try{ questOnKill(e.kind); }catch(_){ } }
+    if(e && e.hp!=null && e.hp<=0 && e.kind==='moon_crawler' && !e._wd){ e._wd=1;
+      spawnDrop(Math.floor(e.pos.x),Math.floor(e.pos.y)+1,Math.floor(e.pos.z),'MOON_DUST',1);
+      try{ questOnKill(e.kind); }catch(_){ } }
     if(e && e.hp!=null && e.hp<=0 && e.kind==='bull' && !e._wd){ e._wd=1; var _ux=Math.floor(e.pos.x),_uy=Math.floor(e.pos.y),_uz=Math.floor(e.pos.z);
       spawnDrop(_ux,_uy+1,_uz,'RAW_BEEF',2+(Math.random()*2|0)); spawnDrop(_ux,_uy+1,_uz,'LEATHER',2); try{ questOnKill(e.kind); }catch(_){ } }
     if(e && e.hp!=null && e.hp<=0 && e.kind==='sea_turtle' && !e._wd){ e._wd=1; spawnDrop(Math.floor(e.pos.x),Math.floor(e.pos.y)+1,Math.floor(e.pos.z),'TURTLE_SCUTE',1); }
@@ -11442,6 +12048,60 @@ function makeSteamTex(){ if(steamTex) return steamTex;
   var c=document.createElement('canvas'); c.width=c.height=16; var x=c.getContext('2d');
   var g=x.createRadialGradient(8,8,0,8,8,8); g.addColorStop(0,'rgba(255,255,255,0.95)'); g.addColorStop(0.6,'rgba(255,255,255,0.4)'); g.addColorStop(1,'rgba(255,255,255,0)');
   x.fillStyle=g; x.fillRect(0,0,16,16); steamTex=new THREE.CanvasTexture(c); return steamTex; }
+var dripParticles=[], _dripTex=null, _dripScanT=0;
+function makeDripTex(){
+  if(_dripTex) return _dripTex;
+  var c=document.createElement('canvas'); c.width=c.height=8;
+  var x=c.getContext('2d');
+  x.fillStyle='#fff'; x.fillRect(3,1,2,6); x.fillRect(2,3,4,3);
+  _dripTex=new THREE.CanvasTexture(c); _dripTex.magFilter=THREE.NearestFilter;
+  return _dripTex;
+}
+function spawnDrip(x,y,z,isLava){
+  var mat=new THREE.SpriteMaterial({map:makeDripTex(), color:isLava?0xff8c28:0x4aa8e8,
+    transparent:true, opacity:isLava?0.95:0.8, depthWrite:false, fog:false});
+  var m=new THREE.Sprite(mat);
+  m.scale.set(0.10,0.16,0.10);
+  m.position.set(x, y, z);
+  scene.add(m);
+  dripParticles.push({mesh:m, vy:0, life:2.4, lava:!!isLava, hang:0.35+Math.random()*0.5});
+  if(dripParticles.length>90){ var old=dripParticles.shift(); scene.remove(old.mesh); if(old.mesh.material) old.mesh.material.dispose(); }
+}
+function tickDrips(dt){
+  // find liquid hanging overhead with open air beneath it, and let it drip
+  _dripScanT-=dt;
+  if(_dripScanT<=0){
+    _dripScanT=IS_MOBILE?0.34:0.18;
+    try{
+      var px=Math.floor(Player.pos.x), py=Math.floor(Player.pos.y), pz=Math.floor(Player.pos.z);
+      for(var t=0;t<(IS_MOBILE?4:7);t++){
+        var dx=px+((Math.random()*13)|0)-6, dz=pz+((Math.random()*13)|0)-6;
+        var dy=py+1+((Math.random()*6)|0);
+        var above=World.getBlockLoaded(dx,dy,dz);
+        if(above!==B.WATER && above!==B.SWAMP_WATER && above!==B.LAVA) continue;
+        if(World.getBlockLoaded(dx,dy-1,dz)!==B.AIR) continue;      // needs open air under it to fall through
+        spawnDrip(dx+0.2+Math.random()*0.6, dy-0.06, dz+0.2+Math.random()*0.6, above===B.LAVA);
+      }
+    }catch(_){ }
+  }
+  for(var i=dripParticles.length-1;i>=0;i--){
+    var d=dripParticles[i];
+    d.life-=dt;
+    if(d.hang>0){ d.hang-=dt; d.mesh.scale.y=0.10+0.09*(1-Math.max(0,d.hang)); }   // swells while it clings
+    else { d.vy-=22*dt; d.mesh.position.y+=d.vy*dt; d.mesh.scale.y=0.20; }
+    var landed=false;
+    if(d.hang<=0){
+      var bx=Math.floor(d.mesh.position.x), by=Math.floor(d.mesh.position.y), bz=Math.floor(d.mesh.position.z);
+      var hitB=World.getBlockLoaded(bx,by,bz);
+      if(hitB!==B.AIR && hitB!==undefined) landed=true;
+    }
+    if(landed || d.life<=0){
+      if(landed && d.lava){ try{ spawnSteam(d.mesh.position.x, d.mesh.position.y, d.mesh.position.z, 0xff9a3a); }catch(_){ } }
+      scene.remove(d.mesh); if(d.mesh.material) d.mesh.material.dispose();
+      dripParticles.splice(i,1);
+    }
+  }
+}
 function spawnSteam(x,y,z,col){
   var mat=new THREE.SpriteMaterial({map:makeSteamTex(), color:(col!==undefined?col:0xe8eef7), transparent:true, opacity:0.55, depthWrite:false});
   var m=new THREE.Sprite(mat); var s=0.18+Math.random()*0.1; m.scale.set(s,s,s);
@@ -11954,19 +12614,26 @@ var ACHIEVEMENTS={
   best_friend:{ name:'Best Friend', xp:10 },
   skyrider:{ name:'Skyrider', xp:26 },
   aeronaut:{ name:'Aeronaut', xp:18 },
-  beekeeper:{ name:'Beekeeper', xp:8 }
+  beekeeper:{ name:'Beekeeper', xp:8 },
+  moo_ascended:{ name:'The Herd Remembers', xp:120, item:['DIAMOND',3] },
+  moon_signal:{ name:'Something Answered', xp:200, item:['DIAMOND',4] },
+  hive_queen_slain:{ name:'Regicide', xp:90 },
+  moon_base:{ name:'The Lost Expedition', xp:35 },
+  nuclear:{ name:'Going Nuclear', xp:40 },
+  teleporter:{ name:'Bend Space', xp:30 },
+  jetpack_flight:{ name:'Rocket Man', xp:25 }
 };
 // items that announce themselves the moment they reach your hands
 var ACH_ITEM={ IRON_INGOT:'iron_age', DIAMOND_PICK:'cutting_edge', DIAMOND_SWORD:'cutting_edge',
   CINDERSTEEL_PICK:'cindersteel', CINDERSTEEL_SWORD:'cindersteel', VOIDFORGED_BLADE:'voidforged',
-  VOIDFORGED_PICK:'voidforged', DWARVEN_DRILL:'dwarven_drill', HARPOON:'harpooner', DIVING_HELMET:'deep_diver',
+  VOIDFORGED_PICK:'voidforged', DWARVEN_DRILL:'dwarven_drill', HARPOON:'harpooner', DIVING_HELMET:'deep_diver', NUKE_REACTOR:'nuclear', TELEPORTER:'teleporter', JETPACK:'jetpack_flight',
   DUNGEON_KEY:'dungeon_delver', HONEY:'beekeeper', WHEAT:'green_thumb', FRUIT_SALAD:'home_cooking',
   HEARTY_STEW:'home_cooking', VEGGIE_STEW:'home_cooking', TOMATO_SOUP:'home_cooking', CORN_CHOWDER:'home_cooking',
   SALAD:'home_cooking', BLUE_OBSIDIAN:'the_underforge', PRISMARINE_SHARD:'abyssal' };
 // creatures whose deaths are worth remembering
 var ACH_KILL={ warden:'warden_slain', sunspirit:'sun_spirit', valkyrie:'valkyrie', slider:'slider',
   forgetyrant:'forge_tyrant', voidwarden:'void_unmade', bandit_chief:'broke_bandits',
-  abyss_guardian:'abyssal', shark:'shark_slayer' };
+  abyss_guardian:'abyssal', shark:'shark_slayer', hive_queen:'hive_queen_slain' };
 var unlocked={};
 function unlock(id){ if(gameMode==='creative' || unlocked[id] || !ACHIEVEMENTS[id]) return; unlocked[id]=true;
   grantCosmeticsFor(id);
@@ -12017,6 +12684,7 @@ function makeQuest(seed, idx){
 function activeQuests(){ if(!Player.quests) Player.quests=[]; return Player.quests; }
 function questOnKill(kind){
   try{ if(ACH_KILL[kind]) unlock(ACH_KILL[kind]); }catch(_){ }
+  try{ moonOnKill(kind); }catch(_){ }
   var qs=activeQuests(), changed=false;
   for(var i=0;i<qs.length;i++){ var q=qs[i];
     if(q.done || (q.type!=='hunt' && q.type!=='bounty')) continue;
@@ -12033,6 +12701,145 @@ function takeItem(key,amt){ var all=inv.hotbar.concat(inv.main||[]);
   for(var i=0;i<all.length && amt>0;i++){ var sl=all[i]; if(!sl||sl.key!==key) continue;
     var take=Math.min(amt, sl.n||1); sl.n=(sl.n||1)-take; amt-=take; if(sl.n<=0){ var hi=inv.hotbar.indexOf(sl); if(hi>=0) inv.hotbar[hi]=null; else { var mi=inv.main.indexOf(sl); if(mi>=0) inv.main[mi]=null; } } }
   renderHotbar(); return amt<=0; }
+var MOO_STAGES=[
+  {n:'The Prophecy', d:'A weathered notice reads: THE HERD REMEMBERS. Bring 8 Wheat to the shrine.', key:'WHEAT', need:8, xp:20},
+  {n:'The Sacred Bucket', d:'The herd demands tribute in milk. Bring 3 Milk Buckets.', key:'MILK_BUCKET', need:3, xp:30},
+  {n:'Leather Bound', d:'Bind the old ledger. Bring 10 Leather.', key:'LEATHER', need:10, xp:40},
+  {n:'The Golden Calf', d:'Cast the idol. Bring 5 Gold Ingots.', key:'GOLD_INGOT', need:5, xp:60},
+  {n:'Moon Cheese', d:'The herd looks skyward. Bring 4 Cheese.', key:'CHEESE', need:4, xp:80},
+  {n:'Ascension', d:'Offer a Diamond and the herd shall know you.', key:'DIAMOND', need:1, xp:150}
+];
+function mooState(){ if(!Player.moo) Player.moo={stage:0, done:false}; return Player.moo; }
+var MOON_STAGES=[
+  {n:'Signal Lost', d:'The station log ends mid-sentence. Repair the beacon: bring 4 Moonstone and 2 Circuits.',
+   need:[['MOONSTONE',4],['CIRCUIT',2]], xp:60, give:['DISTRESS_BEACON',1]},
+  {n:'What Came Through', d:'Something breached the airlock. Cull the nest: slay 8 Moon Crawlers.',
+   kill:'moon_crawler', count:8, xp:80},
+  {n:'Not Alone', d:'The greys watch from the ridges. Recover 3 Alien Alloy from them.',
+   need:[['ALIEN_ALLOY',3]], xp:110},
+  {n:'The Hive', d:'Follow the shaft down. End the Hive Queen.',
+   kill:'hive_queen', count:1, xp:250, give:['STAR_CHART',1]},
+  {n:'Going Home', d:'The beacon can call a ship. Bring 6 Moonstone and an Advanced Circuit to light it.',
+   need:[['MOONSTONE',6],['ADV_CIRCUIT',1]], xp:300}
+];
+function moonState(){ if(!Player.moon) Player.moon={stage:0, done:false, kills:{}}; if(!Player.moon.kills) Player.moon.kills={}; return Player.moon; }
+function moonOnKill(kind){
+  var st=moonState(); if(st.done) return;
+  var q=MOON_STAGES[st.stage];
+  if(!q || !q.kill || q.kill!==kind) return;
+  st.kills[kind]=(st.kills[kind]||0)+1;
+  if(st.kills[kind]>=q.count) toast('\uD83D\uDCE1 Objective complete \u2014 return to the beacon');
+  else toast(st.kills[kind]+'/'+q.count+' \u2014 '+q.n);
+  try{ saveGame(true); }catch(_){ }
+}
+function openMoonBeacon(){
+  var st=moonState();
+  var ov=document.createElement('div'); ov.id='moonov';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;';
+  var pan=document.createElement('div');
+  pan.style.cssText='background:#101822;border:4px solid #2c4458;border-radius:10px;max-width:500px;width:100%;padding:16px;font-family:monospace;color:#cfe4f5;box-shadow:0 8px 40px #000;';
+  function haveAll(q){
+    if(q.kill) return (st.kills[q.kill]||0) >= q.count;
+    for(var i=0;i<q.need.length;i++){ if(countItem(q.need[i][0]) < q.need[i][1]) return false; }
+    return true;
+  }
+  function draw(){
+    if(st.done){
+      pan.innerHTML='<div style="font-size:20px;font-weight:bold;color:#9fe8ff;">\uD83D\uDCE1 SIGNAL BEACON</div>'
+        +'<div style="margin:12px 0;font-size:13px;line-height:1.5;">The beacon burns steady against the black. Somewhere far off, something answered.</div>'
+        +'<div style="font-size:12px;opacity:.75;">The expedition is accounted for. The Moon is yours.</div>'
+        +'<button data-a="close" style="margin-top:14px;width:100%;padding:10px;font-family:monospace;font-size:14px;border:2px solid #2c4458;border-radius:6px;background:#1d3346;color:#cfe4f5;">Close</button>';
+      return;
+    }
+    var q=MOON_STAGES[st.stage], ready=haveAll(q);
+    var reqTxt='';
+    if(q.kill) reqTxt=(st.kills[q.kill]||0)+' / '+q.count+' '+(MOB_NAMES[q.kill]||q.kill);
+    else { var parts=[]; for(var i=0;i<q.need.length;i++){ var nk=q.need[i][0];
+      parts.push(countItem(nk)+'/'+q.need[i][1]+' '+(ITEMS[nk]?ITEMS[nk].name:nk)); } reqTxt=parts.join(' \u00b7 '); }
+    pan.innerHTML='<div style="font-size:20px;font-weight:bold;color:#9fe8ff;">\uD83D\uDCE1 SIGNAL BEACON</div>'
+      +'<div style="font-size:11px;opacity:.65;margin-bottom:8px;">Log '+(st.stage+1)+' of '+MOON_STAGES.length+' \u00b7 '+q.n+'</div>'
+      +'<div style="background:#182838;border:2px solid #2c4458;border-radius:6px;padding:11px;font-size:13px;line-height:1.45;">'+q.d+'</div>'
+      +'<div style="margin-top:9px;font-size:12px;color:'+(ready?'#9fe89f':'#cfe4f5')+';">'+reqTxt+'</div>'
+      +(ready?'<button data-a="do" style="margin-top:11px;width:100%;padding:10px;font-family:monospace;font-size:14px;border:2px solid #2c7a54;border-radius:6px;background:#2f8a5c;color:#fff;">'+(q.kill?'Report In':'Deliver')+'</button>'
+             :'<div style="margin-top:11px;font-size:12px;opacity:.6;">The beacon waits.</div>')
+      +'<button data-a="close" style="margin-top:8px;width:100%;padding:9px;font-family:monospace;font-size:13px;border:2px solid #2c4458;border-radius:6px;background:#1d3346;color:#cfe4f5;">Step Away</button>';
+  }
+  draw(); ov.appendChild(pan); document.body.appendChild(ov);
+  function close(){ try{ document.body.removeChild(ov); }catch(_){ } }
+  pan.addEventListener('click', function(ev){
+    var a=ev.target && ev.target.getAttribute && ev.target.getAttribute('data-a');
+    if(a==='close'){ close(); sfxClick(); return; }
+    if(a==='do'){
+      var q=MOON_STAGES[st.stage];
+      if(!haveAll(q)) return;
+      if(!q.kill){ for(var i=0;i<q.need.length;i++) takeItem(q.need[i][0], q.need[i][1]); }
+      giveXP(q.xp);
+      if(q.give) giveItem(q.give[0], q.give[1]);
+      st.stage++;
+      if(st.stage>=MOON_STAGES.length){
+        st.done=true;
+        giveItem('ALIEN_ALLOY',8); giveItem('MOONSTONE',12); giveItem('NANO_CHEST',1);
+        var _bt=World.tiles[curTileKey]; if(_bt) _bt.lit=true;
+        toast('\uD83D\uDCE1 THE BEACON IS LIT. Something answered.');
+        try{ unlock('moon_signal'); }catch(_){ }
+      } else {
+        toast('\uD83D\uDCE1 Log updated \u2014 '+MOON_STAGES[st.stage].n);
+      }
+      try{ saveGame(true); }catch(_){ }
+      sfxClick(); draw();
+    }
+  });
+  ov.addEventListener('click', function(ev){ if(ev.target===ov) close(); });
+}
+function openMooShrine(){
+  var st=mooState();
+  var ov=document.createElement('div'); ov.id='mooov';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;';
+  var pan=document.createElement('div');
+  pan.style.cssText='background:#efeae0;border:4px solid #2b2b2b;border-radius:10px;max-width:480px;width:100%;padding:16px;font-family:monospace;color:#1c1c1c;box-shadow:0 8px 40px #000;';
+  function draw(){
+    if(st.done){
+      pan.innerHTML='<div style="font-size:20px;font-weight:bold;">\uD83D\uDC04 The Sacred Herd</div>'
+        +'<div style="margin:10px 0;font-size:13px;">The herd knows your name. You are one of them now.</div>'
+        +'<div style="font-size:12px;opacity:.8;">Moo Tokens spend at any village quest board for rare goods.</div>'
+        +'<button data-a="close" style="margin-top:12px;width:100%;padding:10px;font-family:monospace;font-size:14px;border:2px solid #2b2b2b;border-radius:6px;background:#cfc7b8;">Close</button>';
+      return;
+    }
+    var q=MOO_STAGES[st.stage];
+    var have=countItem(q.key), ready=have>=q.need;
+    pan.innerHTML='<div style="font-size:20px;font-weight:bold;">\uD83D\uDC04 The Sacred Herd</div>'
+      +'<div style="font-size:11px;opacity:.7;margin-bottom:8px;">Trial '+(st.stage+1)+' of '+MOO_STAGES.length+' \u00b7 '+q.n+'</div>'
+      +'<div style="background:#dcd5c6;border:2px solid #b3ab99;border-radius:6px;padding:10px;font-size:13px;">'+q.d+'</div>'
+      +'<div style="margin-top:8px;font-size:12px;">Offering: '+have+' / '+q.need+' '+(ITEMS[q.key]?ITEMS[q.key].name:q.key)+'</div>'
+      +(ready?'<button data-a="give" style="margin-top:10px;width:100%;padding:10px;font-family:monospace;font-size:14px;border:2px solid #2b5424;border-radius:6px;background:#4f9e3a;color:#fff;">Make the Offering</button>'
+             :'<div style="margin-top:10px;font-size:12px;opacity:.7;">The herd waits.</div>')
+      +'<button data-a="close" style="margin-top:8px;width:100%;padding:9px;font-family:monospace;font-size:13px;border:2px solid #2b2b2b;border-radius:6px;background:#cfc7b8;">Leave</button>';
+  }
+  draw(); ov.appendChild(pan); document.body.appendChild(ov);
+  function close(){ try{ document.body.removeChild(ov); }catch(_){ } }
+  pan.addEventListener('click', function(ev){
+    var a=ev.target && ev.target.getAttribute && ev.target.getAttribute('data-a');
+    if(a==='close'){ close(); sfxClick(); return; }
+    if(a==='give'){
+      var q=MOO_STAGES[st.stage];
+      if(countItem(q.key)<q.need) return;
+      takeItem(q.key,q.need);
+      giveXP(q.xp); giveItem('MOO_TOKEN', 2);
+      st.stage++;
+      if(st.stage>=MOO_STAGES.length){
+        st.done=true;
+        giveItem('NANO_HELM',1); giveItem('MOO_TOKEN',10);
+        toast('\uD83D\uDC04 THE HERD REMEMBERS. You are one of them.');
+        try{ unlock('moo_ascended'); }catch(_){ }
+      } else {
+        toast('\uD83D\uDC04 The herd accepts your offering.');
+      }
+      try{ saveGame(true); }catch(_){ }
+      sfxClick(); draw();
+    }
+  });
+  ov.addEventListener('click', function(ev){ if(ev.target===ov) close(); });
+}
 function openQuestBoard(){
   var qs=activeQuests();
   var seed=questSeedAt(Player.pos.x, Player.pos.z);
@@ -12136,6 +12943,8 @@ var sawNight=false;
 function tickDayNight(dt){
   if(World.dim==='moon'){
     sunU.value = 0.92;
+    sunDirU.value.set(0.35,0.86,0.36).normalize();
+    sunColU.value.setRGB(0.92,0.94,1.02); skyColU.value.setRGB(0.06,0.07,0.13);   // hard white sun, black sky
     var mc2=new THREE.Color(0x070810);
     scene.background=mc2; fogColorU.value.copy(mc2); renderer.setClearColor(mc2);
     updateSkyDome(mc2, -1, true);
@@ -12144,6 +12953,8 @@ function tickDayNight(dt){
   }
   if(World.dim==='underforge'){
     sunU.value = 0.54 - 0.30*ashStorm;
+    sunDirU.value.set(0.2,-0.9,0.3).normalize();
+    sunColU.value.setRGB(1.05,0.62,0.34); skyColU.value.setRGB(0.30,0.16,0.12);   // firelight from below
     var ac2=new THREE.Color(0x4a2e26).lerp(new THREE.Color(0x271b18), ashStorm);
     scene.background=ac2; fogColorU.value.copy(ac2); renderer.setClearColor(ac2);
     updateSkyDome(ac2, -1, true);
@@ -12157,6 +12968,24 @@ function tickDayNight(dt){
   var day = 0.5 + 0.5*Math.tanh(d*2.6);
   var bright = Math.max(0, d);
   sunU.value = 0.15 + day*0.85;
+  // ---- move the light with the sun and colour it by the hour ----
+  var sunAng = timeOfDay*Math.PI*2 - Math.PI/2;
+  var sy2 = Math.sin(sunAng), sx2 = Math.cos(sunAng);
+  var lifted = Math.max(sy2, -0.15);
+  sunDirU.value.set(sx2*0.72, lifted, 0.34).normalize();
+  var horizon = 1.0 - Math.min(1, Math.abs(sy2)*2.2);          // strongest at dawn and dusk
+  var warm = 0.55 + 0.45*horizon;
+  sunColU.value.setRGB(
+    (0.72 + 0.50*warm) * (0.30 + 0.85*day),
+    (0.70 + 0.24*warm) * (0.30 + 0.85*day),
+    (0.68 - 0.16*warm) * (0.34 + 0.82*day)
+  );
+  var nightBlue = 1.0 - day;
+  skyColU.value.setRGB(
+    0.34*day + 0.10*nightBlue,
+    0.44*day + 0.13*nightBlue,
+    0.62*day + 0.26*nightBlue
+  );
   if(running){ if(sunU.value<0.25) sawNight=true; else if(sawNight && sunU.value>0.7) unlock('survivor'); }
   if(running){
     if(sunU.value<0.2){ if(!_nightCounted){ _nightCounted=true; nightsAwake++;
@@ -12508,6 +13337,7 @@ function travelDim(target){
   var s=dimStash[target];
   if(s){
     World.edits=s.edits; World.tiles=s.tiles; World.blockLight=s.blockLight; World.wsrc=s.wsrc; World.wlvl=s.wlvl; World.grassTaken=s.grassTaken;
+    try{ if(s.blockCount && s.blockCount!==BLOCKS.length) console.warn('save built against a different block table:', s.blockCount, 'vs', BLOCKS.length); }catch(_){ }
     try{ migrateSwampWater(); }catch(_){ }
     Player.pos.set(s.px,s.py,s.pz); Player.yaw=s.yaw; Player.pitch=s.pitch;
     for(var ej=0;ej<s.ents.length;ej++){ var e=s.ents[ej]; if(e.mesh) scene.add(e.mesh); entities.push(e); }
@@ -12678,6 +13508,7 @@ function exitToTitle(){ saveGame(true); closePause(); running=false;
   var _tt=document.getElementById('toast'); if(_tt) _tt.classList.remove('show');
   var _hn2=document.getElementById('heldname'); if(_hn2) _hn2.textContent='';
   try{ removeChestLid(); }catch(_){ }
+  try{ for(var _dq=0;_dq<dripParticles.length;_dq++){ scene.remove(dripParticles[_dq].mesh); if(dripParticles[_dq].mesh.material) dripParticles[_dq].mesh.material.dispose(); } dripParticles.length=0; }catch(_){ }
   var bb=document.getElementById('bubbles'); if(bb) bb.style.display='none';            // and the air bubbles
   var bd=document.getElementById('btnDown'); if(bd) bd.classList.add('hidden');
   showScreen('menu');
@@ -13017,6 +13848,16 @@ function physics(dt){
   if(ridingBoat && (Math.abs(wishX)+Math.abs(wishZ))<0.05){ Player.vel.x*=(1-Math.min(1,dt*0.9)); Player.vel.z*=(1-Math.min(1,dt*0.9)); }   // water drag: coast a long way
   // gravity / flight
   var climbing = !Player.flying && !Player.inWater && onLadder();
+  // ---- jetpack: worn on the chest, burns durability to keep you airborne ----
+  var _jp=inv.armor&&inv.armor[1];
+  if(_jp && _jp.key==='JETPACK' && (input.jump||keys['Space']) && !Player.flying && !Player.inWater && gameMode!=='creative'){
+    if((_jp.dur==null||_jp.dur>0)){
+      Player.vel.y += (7.6 - Player.vel.y)*Math.min(1,10*dt);
+      Player.onGround=false;
+      if(_jp.dur!=null && frame%12===0){ _jp.dur-=1; if(_jp.dur<=0){ inv.armor[1]=null; toast('Your jetpack is out of fuel'); renderHotbar(); } }
+      if(frame%4===0){ try{ spawnSteam(Player.pos.x,Player.pos.y-0.4,Player.pos.z,0xffd8a0); }catch(_){ } }
+    }
+  }
   if(Player.flying && gameMode==='creative'){
     var up = (input.jump||keys['Space'])?1:0, dn=(input.down||keys['ShiftLeft']||keys['ShiftRight'])?1:0;
     Player.vel.y += ((up-dn)*7.5 - Player.vel.y)*Math.min(1,12*dt);
@@ -13356,7 +14197,9 @@ function loop(t){
   if(!uiOpen){
     physics(dt);
     tickMining(dt);
-    try{ processLiquid(); }catch(_){ }
+    try{ processFalling(); }catch(_){ }
+    if(!_fallQ.length || frame%2===0) try{ processLiquid(); }catch(_){ }
+    try{ tickDrips(dt); }catch(_){ }
     tickEntities(dt);
     tickProjectiles(dt);
     tickFishing(dt);
@@ -13367,6 +14210,15 @@ function loop(t){
     tickDrops(dt);
     tickSurvival(dt);
     if(frame%4===0 && World.dim!=='moon' && World.dim!=='sky'){ maybeSpawnEnemies(); maybeSpawnVillagers(); maybeSpawnDwarves(); maybeSpawnKnights(); }
+    if(frame%40===12 && World.dim==='moon'){ try{
+      var _mc2=0; for(var _me=0;_me<entities.length;_me++){ var _mk=entities[_me].kind; if(_mk==='moon_crawler'||_mk==='grey') _mc2++; }
+      if(_mc2<7){
+        var _ma=Math.random()*6.283, _mr=16+Math.random()*22;
+        var _mx=Math.floor(Player.pos.x+Math.cos(_ma)*_mr), _mz=Math.floor(Player.pos.z+Math.sin(_ma)*_mr);
+        var _my=surfaceY(_mx,_mz);
+        if(_my>0) spawnEnemy(Math.random()<0.68?'moon_crawler':'grey', _mx+0.5, _my+1, _mz+0.5);
+      }
+    }catch(_){ } }
     if(frame%5===0) maybeSpawnFish();
     if(frame%9===0 && World.dim!=='moon') maybeSpawnBirds();
     if(frame%40===0) maybeSpawnSeahorse();
@@ -13391,6 +14243,20 @@ function loop(t){
           else if(_wr2<0.93) spawnEnemy('cockatrice', _wx2+0.5, _wt2+1.2, _wz2+0.5);
           else spawnEnemy('swet', _wx2+0.5, _wt2+1.2, _wz2+0.5); } } }catch(_){ } }
     if(frame%45===20){ try{ for(var _nk in World.tiles){ var _nt=World.tiles[_nk]; if(!_nt||_nt.type!=='banditnest'||_nt.spawned) continue;
+      var _ht=World.tiles[_nk];
+      if(_ht && _ht.type==='hivenest' && !_ht.spawned){
+        var _hp=_nk.split(','); var _hdx=(+_hp[0])-Player.pos.x, _hdz=(+_hp[2])-Player.pos.z;
+        if(_hdx*_hdx+_hdz*_hdz<1600){ _ht.spawned=true;
+          for(var _hi=0;_hi<4;_hi++) try{ spawnEnemy('moon_crawler',(+_hp[0])+0.5+(Math.random()*4-2),(+_hp[1]),(+_hp[2])+0.5+(Math.random()*4-2)); }catch(_){ }
+        }
+      }
+      var _mt=World.tiles[_nk];
+      if(_mt && _mt.type==='mooherd' && !_mt.spawned){
+        var _mp=_nk.split(','); var _mdx=(+_mp[0])-Player.pos.x, _mdz=(+_mp[2])-Player.pos.z;
+        if(_mdx*_mdx+_mdz*_mdz<2500){ _mt.spawned=true;
+          for(var _mi=0;_mi<6;_mi++) try{ spawnEnemy('cow',(+_mp[0])+0.5+(Math.random()*8-4),(+_mp[1]),(+_mp[2])+0.5+(Math.random()*8-4)); }catch(_){ }
+        }
+      }
       var _np=_nk.split(','); var _ndx=(+_np[0])-Player.pos.x, _ndy=(+_np[1])-Player.pos.y, _ndz=(+_np[2])-Player.pos.z;
       if(_ndx*_ndx+_ndy*_ndy+_ndz*_ndz<3600){ _nt.spawned=true;
         var _bn=_nt.chief?1:(2+((Math.random()*2)|0));
@@ -13437,6 +14303,7 @@ function loop(t){
   tickUnderwater(dt);
   tickDayNight(dt);
   tickFurnaces(dt);
+  try{ tickTekkit(dt); }catch(_){ }
   tickMacerators(dt);
   tickBlastFurnaces(dt);
   tickElectricFurnaces(dt);
@@ -13506,7 +14373,7 @@ function loop(t){
       ce.textContent=txt; } }
   // chunks
   if(frame%6===0) updateChunks(Player.pos.x, Player.pos.z);
-  processBuildQueue(IS_MOBILE?2:3);
+  processBuildQueue(IS_MOBILE?3:5, IS_MOBILE?7:11);
   // selection box
   if(!uiOpen){
     var hit=raycast();
@@ -13575,8 +14442,72 @@ document.getElementById('btnHow').addEventListener('click', function(){ ac();
   toast(IS_MOBILE ? 'Left: move \u00b7 Drag right: look \u00b7 Hold: mine \u00b7 Tap: place/attack \u00b7 Inventory to craft'
                   : 'WASD move \u00b7 Mouse look \u00b7 Hold L-click: mine \u00b7 R-click: place \u00b7 E: inventory'); });
 
-var VERSION='Update 274';
+var VERSION='Update 282';
 var CHANGELOG=[
+  { v:'Update 282', t:'Performance \u2014 Walking Lag Fixed', items:[
+    '<b>Found the walking stutter.</b> The beach test I added was running <b>once for every block in a column</b> instead of once for the column \u2014 and each test sampled the terrain height eight times, with every one of those costing five noise lookups. Near a coastline that worked out to roughly <b>160,000 redundant calculations per column</b>',
+    'It now runs once per column and uses the cheap raw height instead of the smoothed one. Measured on a coastal chunk: <b>79ms down to 1ms, about eighty times faster</b>. That was your spike',
+    '<b>Chunk building now works to a time budget</b> rather than a fixed count. It used to build two chunks no matter how long they took; now it builds up to three but stops as soon as it has used its few milliseconds, so a single heavy chunk can no longer stall a frame',
+    '<b>Cave decoration stops well below the surface</b> instead of scanning every column from bedrock to sky',
+    '<b>My own background systems back off on phones</b> \u2014 the liquid settler runs half as often with fewer samples, drip checks are slower and lighter, and liquid flow yields while falling blocks are still settling so the two never fight for the same frame'
+  ] },
+  { v:'Update 281', t:'Shader Fixed \u2014 Reserved Word', items:[
+    '<b>This was the actual crash.</b> Your error log named it exactly: <i>\u2018patch\u2019 : Illegal use of reserved word</i>. When I built the Moo Shrine\u2019s black-and-white hide texture I named a variable <b>patch</b> \u2014 which is a reserved word in the shader language your phone compiles against. The whole fragment shader failed to compile, and everything downstream of it error-cascaded',
+    'Renamed it. The shrine texture is unchanged',
+    '<b>All three shaders are now scanned against the full reserved-word list</b> before shipping, along with the varying budget, bracket balance and undeclared identifiers \u2014 so both the crash from last update and this one are caught automatically from now on rather than landing on your phone'
+  ] },
+  { v:'Update 280', t:'Shader Crash Fixed \u2014 Varying Limit', items:[
+    '<b>Found the shader error.</b> A graphics chip can only pass a limited number of values from the geometry stage to the pixel stage, and the guaranteed minimum on mobile hardware is <b>eight</b>. My lighting work added three more on top of the five already there \u2014 landing exactly on the limit, which is where iOS refuses to compile',
+    '<b>Packed it back down to six.</b> Instead of shipping a whole direction vector plus two loose numbers per corner, the geometry now sends a single <b>face index</b> and the shader rebuilds the direction from it. Sky exposure rides along in the same slot, and the distance haze is derived from the fog value that was already there',
+    '<b>The block in your hand was missing the new data entirely</b> \u2014 it is built by a separate routine I had not updated, so it was drawing with an attribute the shader expected and never received',
+    'The lighting itself is unchanged \u2014 moving sun, warm dawn and dusk, cool shade, sky bounce and aerial haze all still work. It just fits within the hardware budget now',
+    'Vertex data is also a third smaller per face, so chunks upload faster'
+  ] },
+  { v:'Update 279', t:'CRITICAL FIX \u2014 Block IDs Restored', items:[
+    '<b>This was my fault and it was a bad one.</b> Blocks are numbered by the order they are defined, and I had been adding new ones <i>in the middle</i> of that list instead of at the end. Every block defined after the insertion point had its number changed \u2014 <b>158 of them</b>',
+    'Because a saved world stores those numbers, every block you had ever placed was being read back as the wrong thing. That is why the floor vanished and why the error list ran off the screen',
+    '<b>All 35 blocks added since launch have been moved to the very end of the registry</b>, restoring the original number of every block that came before them',
+    '<b>A guard now sits in the code</b> so the registry is sealed once it is built, and the game logs a warning if a save was written against a different block table \u2014 this specific mistake cannot be made silently again',
+    'Worlds created before this whole mess will load correctly again. Any world you built <i>during</i> the broken builds may still have scrambled blocks in the places you edited \u2014 I am sorry, that damage was written into the save file itself and cannot be undone from here'
+  ] },
+  { v:'Update 278', t:'PROPER SHADERS \u2014 Real Lighting', items:[
+    'Until now the world had <b>no directional light at all</b>. Every face was lit by a flat baked value with a fixed brightness per side, so the terrain read as coloured cardboard no matter where the sun sat. The engine now does real lighting',
+    '<b>Faces carry their true direction.</b> The mesher now hands the shader a normal for every surface it builds, so the shader finally knows which way each block face is pointing',
+    '<b>The sun moves and the world responds.</b> Light comes from wherever the sun actually is in the sky. Faces angled toward it catch the light, faces turned away fall into cool shade \u2014 and the whole thing sweeps across the landscape as the day passes',
+    '<b>Light is coloured by the hour</b> \u2014 warm gold low on the horizon at dawn and dusk, clean white at noon, deep blue at night. Shadowed faces pick up bounced sky light from above rather than going flat black',
+    '<b>Aerial perspective</b> \u2014 distant terrain now washes gently toward the sky colour before the fog reaches it, giving real depth to a long view',
+    '<b>A soft sheen</b> catches faces that turn edge-on to your eye, so large flat walls read as surfaces instead of dead colour',
+    '<b>Every dimension is lit to match</b> \u2014 a hard white sun over the black lunar sky, and firelight thrown upward from below in the UnderForge',
+    'Water, glass and foliage take the same coloured daylight, so nothing is left looking flat beside the new terrain'
+  ] },
+  { v:'Update 277', t:'THE MOON QUEST', items:[
+    'The Moon had rock, dust and cheese \u2014 and nothing to do. Now it has a story.',
+    '<b>THE LOST EXPEDITION</b> \u2014 half buried in the dust stands a <b>research station</b>: plated walls, a reinforced viewport band, sealed lamps still burning, and an airlock that was <i>breached from outside</i>. Two supply chests and a dead <b>Signal Beacon</b> at its heart',
+    '<b>A five-log questline</b> read from the beacon itself \u2014 repair the signal, cull what came through the airlock, recover alloy from the greys, follow the shaft down to end the Hive Queen, then light the beacon and call for a ship',
+    '<b>MOON CRAWLERS</b> \u2014 low armoured six-legged things with glowing green eyes and grinding mandibles, roaming the dust in packs',
+    '<b>THE GREYS</b> \u2014 slight figures with vast craniums and huge black eyes, watching from the ridges. They carry <b>Alien Alloy</b>',
+    '<b>THE HIVE QUEEN</b> \u2014 a 200 HP boss in a buried egg chamber beneath the surface, all violet carapace, crowned antennae and glowing jaws. A shaft from the surface leads down to her',
+    '<b>New blocks and loot</b> \u2014 Station Plating, Reinforced Viewport, Signal Beacon, Alien Eggs, Aged Moon Cheese, plus <b>Moonstone</b>, <b>Alien Alloy</b>, <b>Star Charts</b> and a <b>Distress Beacon</b>',
+    '<b>Three achievements</b> \u2014 The Lost Expedition, Regicide, and <b>Something Answered</b> for lighting the beacon'
+  ] },
+  { v:'Update 276', t:'THE GREAT OVERHAUL \u2014 Physics, Power &amp; the Herd', items:[
+    '<b>SAND AND GRAVEL FALL.</b> They never did \u2014 you could mine out from under a desert and leave it hanging in the air. Loose blocks now collapse the moment their support goes, cascading down through open air, water and lava until they land',
+    '<b>Liquids rebuilt around sources and flows.</b> Every liquid now knows whether it is a <b>source</b> or merely <b>flowing</b>. Break the source and the flow it was feeding drains away behind it instead of hanging there forever. Buckets pour true sources',
+    '<b>Infinite water works</b> \u2014 two sources meeting on solid ground create a third, so a two-by-two pool refills itself the way it should',
+    '<b>Lava meets water and turns to stone</b> \u2014 obsidian where a source is quenched, cobble where a flow is, with steam hissing off the contact',
+    '<b>Fixed seven machines flickering and refusing to close.</b> The generator, macerator, blast furnace, electric furnace, recycler, mass fabricator and compressor were all rebuilding their entire window ten times a second \u2014 the same fault the furnace had. They now update the flame, progress and energy bars in place and only rebuild when their contents actually change',
+    '<b>NEW TECH \u2014 the industrial tier.</b> <b>Uranium</b> and <b>Lapis</b> ore now generate deep underground. Smelt rubber from leaves, wire up <b>Electronic Circuits</b> and <b>Advanced Circuits</b>, and build from there',
+    '<b>FISSION REACTOR</b> \u2014 feed it uranium for enormous power, but it <b>runs hot</b>. Surround it with water to cool it or it will climb to critical and <b>melt down</b>, blowing a crater and leaving lava behind',
+    '<b>TELEPORTER</b> \u2014 place two and they link automatically. Stand on one with power in the network and you are thrown across the world to its twin',
+    '<b>LIQUID PUMP and FLUID TANK</b> \u2014 the pump reaches down through six blocks to draw liquid up into any tank beside it',
+    '<b>DEPLOYER</b> \u2014 loads a block and places it in front of itself on a timer, for automated farms and builds',
+    '<b>JETPACK</b> \u2014 worn on the chest. Hold JUMP and ride the exhaust, burning fuel as you climb',
+    '<b>NANO ARMOUR</b> \u2014 a full four-piece set of glowing teal plate, the strongest armour in the game',
+    '<b>MINING LASER and WRENCH</b> round out the toolkit',
+    '<b>THE MOO QUEST</b> \u2014 somewhere out in the world stands a <b>Herd Shrine</b>: a ring of black-and-white pillars watched over by cattle. It holds a six-trial questline \u2014 wheat, milk, leather, a golden calf, moon cheese and finally a diamond \u2014 paying <b>Moo Tokens</b> and ending in a Nano Helmet and the knowledge that <i>the herd remembers</i>',
+    '<b>Four new achievements</b> \u2014 The Herd Remembers, Going Nuclear, Bend Space and Rocket Man'
+  ] },
+  { v:'Update 275', t:'Lava Pools &amp; Dripping Liquids', items:['<b>Lava forms real pools now.</b> It was placed by a per-block dice roll, which is exactly why you only ever found single stray blocks scattered through the caves. A smooth field now marks out basins and fills each one to its own level, so you come across proper lava lakes with flat surfaces \u2014 deep ones down near bedrock and rarer shallow pools higher in the cave systems','<b>Water and lava drip.</b> Stand under an overhang with liquid above it and you will see droplets form, cling for a moment while they swell, then fall and land beneath \u2014 blue for water, glowing orange for lava','<b>Lava drips hiss when they land</b>, throwing off a puff of steam where they hit'] },
   { v:'Update 274', t:'Spectator Mode Removed', items:['<b>Spectator mode has been taken out.</b> World creation is back to Survival, Creative and Hardcore','Every piece of it is gone rather than just hidden \u2014 the collision bypass, the flight override, the physics exemptions, the damage and hunger guards and the safety-net skip have all been reverted to exactly how they were, so nothing it touched is left behaving differently'] },
   { v:'Update 273', t:'Spectator Bounce Fixed', items:['<b>Fixed spectators bouncing on the ground and being unable to sink into it.</b> A safety net exists to rescue players who fall through the world or get embedded in a block \u2014 it detects a body inside solid rock and pops it up to the surface. It was running in every mode, so the moment a spectator drifted into the ground it shoved them back out, fought the descent, and produced that juddering bounce','Spectators now skip that rescue entirely. The only limits left are the very bottom and very top of the world, so you can sink through the floor and drift around inside solid stone freely','Also stopped step-up assistance from nudging spectators upward when they graze terrain'] },
   { v:'Update 272', t:'Spectator Mode Fixed', items:['<b>Spectator flight actually works now.</b> The flight controls were gated to Creative only, so a spectator was left falling with gravity still pulling and no way to climb. Flying now applies in Spectator, rises and sinks faster than Creative, and you always move at sprint pace','<b>Removed the see-through terrain.</b> Making the whole world semi-transparent meant every chunk drew out of order \u2014 that was the weird flickering geometry around you. The world renders normally again; you still pass straight through it, which is the part that matters for looking at caves','<b>Spectators are properly untouchable</b> \u2014 no drowning, no burning, no fall damage, no hunger, no underwater tint or fire on screen, and mobs ignore you','<b>You can no longer fall out of the world</b> \u2014 movement is bounded just below bedrock and just above the sky, so you drift instead of plummeting forever'] },
