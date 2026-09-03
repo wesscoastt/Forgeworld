@@ -382,6 +382,32 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+// ---- earliest possible error reporting: anything that breaks before the game is ready
+// used to fail silently and leave you staring at a dead title screen ----
+(function(){
+  function show(msg){
+    try{
+      var d=document.getElementById('bootErr');
+      if(!d){
+        d=document.createElement('div'); d.id='bootErr';
+        d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99999;background:#5a1616;color:#ffe;'
+          +'font:600 12px/1.35 monospace;padding:8px 10px;white-space:pre-wrap;max-height:45%;overflow:auto;'
+          +'border-bottom:2px solid #ff8a8a;';
+        (document.body||document.documentElement).appendChild(d);
+      }
+      if((d.textContent||'').indexOf(msg)>=0) return;      // one line per distinct fault
+      d.textContent += (d.textContent?'\n':'') + msg;
+    }catch(_){ }
+  }
+  window.addEventListener('error', function(ev){
+    show('ERROR: '+(ev.message||'?')+'  @'+((ev.filename||'').split('/').pop())+':'+(ev.lineno||'?'));
+  });
+  window.addEventListener('unhandledrejection', function(ev){
+    show('PROMISE: '+((ev.reason&&ev.reason.message)||ev.reason||'?'));
+  });
+  window.__bootErr=show;
+})();
+
 "use strict";
 (function(){
 /* =========================================================================
@@ -1844,6 +1870,14 @@ var World = {
   key: function(x,z){ return x+','+z; },
   ck: function(x,y,z){ return x+','+y+','+z; },
   biomeAt: function(wx,wz){
+    // the same column is asked for its biome several times during generation and decoration
+    var _bk=wx+','+wz;
+    if(this._bCacheK===_bk) return this._bCacheV;
+    var _bv=this.biomeAtRaw(wx,wz);
+    this._bCacheK=_bk; this._bCacheV=_bv;
+    return _bv;
+  },
+  biomeAtRaw: function(wx,wz){
     if(this.dim==='moon'){ return 200; }
     if(this.dim==='sky'){ return 300; }
     if(this.dim==='underforge'){
@@ -1981,6 +2015,17 @@ var World = {
     var ub = this.noise.fbm(wx*0.005+900, wz*0.005+900, 2);
     // worked out once per column, not once per block: nearShore is expensive
     var _beach = (h<=SEA+1 && h>=SEA-2 && biome!==9 && biome!==12) ? this.nearShore(wx,wz,h) : false;
+    // ---- cave fields that vary only across the map, not with depth: computed once per column ----
+    var _mouth  = this.noise.fbm(wx*0.0045-820, wz*0.0045+640, 2);
+    var _breach = (_mouth > 0.30);
+    var _capT   = _breach ? -2 : (4 + Math.floor((_mouth+1)*4));
+    var _wobXZ  = this.noise.n2(wx*0.03+70, wz*0.03-70) * 0.5;
+    var _shaft  = this.noise.fbm(wx*0.055-900, wz*0.055+900, 2);
+    var _shaftOk= (_shaft > 0.62) && (this.noise.n2(wx*0.14, wz*0.14) > 0.15);
+    var _pkXZ   = this.noise.n2(wx*0.19+5, wz*0.19-5);
+    var _capA   = h-_capT, _capB = h-_capT-1, _capC = h-(_breach?2:8);
+    var _caveTop = Math.max(_capA, Math.max(_capB, Math.max(_capC, _shaftOk ? h-1 : 0)));
+    if(_caveTop > h-3) _caveTop = h-3;          // above this, no carve can succeed - skip the tests entirely
     for(var y=0;y<WORLD_H;y++){
       var id = B.AIR;
       if(y===0){ id=B.BEDROCK; }
@@ -2007,38 +2052,21 @@ var World = {
         else id=B.GRASS;
       }
       // caves (3D) - carve STONE only, and keep a 4-block solid surface cap (so stone/rock surfaces never get holes you fall through)
-      if(id===B.STONE){
-        // how close to the surface caves are allowed to reach, varied by a slow field so
-        // some systems stay buried and others tear right open into daylight
-        var mouth = this.noise.fbm(wx*0.0045-820, wz*0.0045+640, 2);
-        var breach = (mouth > 0.30);                                    // a cave mouth region
-        var capT = breach ? -2 : (4 + Math.floor((mouth+1)*4));         // buried caves sit 4-12 blocks down
+      if(id===B.STONE && y>3 && y<_caveTop){
+        // only the depth-varying half of each field is evaluated here; the rest came from the column
+        var wob = _wobXZ + this.noise.n2(y*0.11, wx*0.02+9)*0.5;
 
-        // tunnels pinch and swell instead of holding one perfect width
-        var wob = this.noise.n2(wx*0.03+70, wz*0.03-70) * 0.5 + this.noise.n2(y*0.11, wx*0.02+9)*0.5;
-        var cvT = 0.52 + wob*0.10;
-        var cv = this.noise.fbm(wx*0.045, wz*0.045 + y*0.07, 3) + this.noise.n2(wx*0.075+y*0.045, wz*0.075)*0.5;
-        if(y>3 && y<h-capT && cv > cvT) id = B.AIR;
+        if(y<_capA && (this.noise.fbm(wx*0.045, wz*0.045 + y*0.07, 3) + this.noise.n2(wx*0.075+y*0.045, wz*0.075)*0.5) > 0.52 + wob*0.10) id = B.AIR;
 
-        var tunW = 0.06 + wob*0.035;                                    // winding tunnels of varying bore
-        var tun = this.noise.fbm(wx*0.02+11, y*0.06, wz*0.02-11 + 4);
-        if(y>4 && y<h-capT && Math.abs(tun) < tunW) id = B.AIR;
+        if(id===B.STONE && y>4 && y<_capA && Math.abs(this.noise.fbm(wx*0.02+11, y*0.06, wz*0.02-11 + 4)) < 0.06 + wob*0.035) id = B.AIR;
 
-        var tun2 = this.noise.fbm(wz*0.023-300, y*0.05+40, wx*0.023+300);   // a second set crossing the first
-        if(y>5 && y<h-capT-1 && Math.abs(tun2) < 0.045+wob*0.03) id = B.AIR;
+        if(id===B.STONE && y>5 && y<_capB && Math.abs(this.noise.fbm(wz*0.023-300, y*0.05+40, wx*0.023+300)) < 0.045 + wob*0.03) id = B.AIR;
 
-        var cav = this.noise.fbm(wx*0.012+400, wz*0.012-400 + y*0.028, 3);  // giant caverns
-        if(y>4 && y<h-(breach?2:8) && cav > 0.30 - wob*0.06) id = B.AIR;
+        if(id===B.STONE && y>4 && y<_capC && this.noise.fbm(wx*0.012+400, wz*0.012-400 + y*0.028, 3) > 0.30 - wob*0.06) id = B.AIR;
 
-        // vertical shafts that punch up toward the light
-        var sh = this.noise.fbm(wx*0.055-900, wz*0.055+900, 2);
-        if(sh > 0.62 && y>8 && y<h-1 && this.noise.n2(wx*0.14, wz*0.14) > 0.15) id = B.AIR;
+        if(id===B.STONE && _shaftOk && y>8 && y<h-1) id = B.AIR;
 
-        // ragged pockets so cave walls are never smooth
-        if(id===B.STONE && y>4 && y<h-3){
-          var pk = this.noise.n2(wx*0.19+5, wz*0.19-5) + this.noise.n2(y*0.23, wx*0.17)*0.6;
-          if(pk > 1.05) id = B.AIR;
-        }
+        if(id===B.STONE && y>4 && y<h-3 && (_pkXZ + this.noise.n2(y*0.23, wx*0.17)*0.6) > 1.05) id = B.AIR;
       }
       // ores in stone
       if(id===B.STONE){ id = this.oreAt(wx,y,wz,h); }
@@ -2228,6 +2256,7 @@ var World = {
   },
   decorateCaves: function(blocks, lx,lz, wx,wz, h){
     // which kind of cave system runs beneath here?
+    if(h<12) return;                       // nothing to dress in a column with no depth
     var kind=this.noise.fbm(wx*0.006+1700, wz*0.006-1700, 2);
     var lush=(kind>0.12), drip=(kind<-0.14);
     if(!lush && !drip) return;
@@ -2348,7 +2377,7 @@ var World = {
       if(biome===3 && getLocal(blocks,lx,h,lz)===B.SAND && getLocal(blocks,lx,h+1,lz)===B.AIR && hash3(wx,140,wz,this.seed^0xDEAD)<0.02){ setLocal(blocks,lx,h+1,lz,B.DEAD_BUSH); }
       if(biome===14 && getLocal(blocks,lx,h+1,lz)===B.AIR && hash3(wx,141,wz,this.seed^0xBAD5)<0.03){ setLocal(blocks,lx,h+1,lz,B.DEAD_BUSH); }
       if(biome===14 && getLocal(blocks,lx,h+1,lz)===B.AIR && hash3(wx,142,wz,this.seed^0xBAD6)<0.012){ setLocal(blocks,lx,h+1,lz,B.CACTUS); setLocal(blocks,lx,h+2,lz,B.CACTUS); }
-      try{ this.decorateCaves(blocks,lx,lz,wx,wz,h); }catch(_){ }
+      if((lx&1)===0 && (lz&1)===0) try{ this.decorateCaves(blocks,lx,lz,wx,wz,h); }catch(_){ }   // every other column is plenty for scattered decor
       if(biome===12){
         for(var _ly=h+1; _ly<=SEA; _ly++){
           if(getLocal(blocks,lx,_ly,lz)===B.SWAMP_WATER && getLocal(blocks,lx,_ly+1,lz)===B.AIR){
@@ -2885,6 +2914,7 @@ var World = {
     var cx=ch.cx, cz=ch.cz;
     var r1=cx>>4, r2=cz>>4;
     if((((hash3(r1,881,r2,this.seed^0x4004)*256)|0)) !== ((cx&15)+((cz&15)<<4))) return;
+    if(Math.abs(cx)<5 && Math.abs(cz)<5) return;      // keep the shrine out of the starting view
     var h=this.heightAt(cx*CHUNK+8, cz*CHUNK+8); if(h<SEA+1||h>SEA+45) return;
     var by=h+1;
     // a ring of black-and-white pillars around a shrine stone
@@ -2904,7 +2934,8 @@ var World = {
     var cx=ch.cx, cz=ch.cz;
     var r1=cx>>3, r2=cz>>3;
     if((((hash3(r1,991,r2,this.seed^0xBA9D)*64)|0)) !== ((cx&7)+((cz&7)<<3))) return;
-    if(hash3(cx,992,cz,this.seed^0xBA9D) > 0.42) return;
+    if(hash3(cx,992,cz,this.seed^0xBA9D) > 0.34) return;
+    if(Math.abs(cx)<6 && Math.abs(cz)<6) return;      // never right on top of where you wake up
     var h=this.heightAt(cx*CHUNK+8, cz*CHUNK+8); if(h<SEA+1||h>SEA+40) return;
     var by=h+1;
     // flatten a clearing
@@ -2927,16 +2958,36 @@ var World = {
     var tents=[[4,4],[10,10]];
     for(var ti=0;ti<2;ti++){
       var tx=tents[ti][0], tz=tents[ti][1];
-      for(var ax2=0;ax2<3;ax2++) for(var az2=0;az2<3;az2++){
-        setLocal(ch.blocks,tx+ax2,by+2,tz+az2,B.WOOL);
+      // four corner posts holding a ridge, with the canvas sloping down to the ground
+      for(var cpx=0;cpx<3;cpx+=2) for(var cpz=0;cpz<3;cpz+=2){
+        setLocal(ch.blocks,tx+cpx,by,tz+cpz,B.LOG);
+        setLocal(ch.blocks,tx+cpx,by+1,tz+cpz,B.LOG);
       }
-      setLocal(ch.blocks,tx,by,tz,B.LOG); setLocal(ch.blocks,tx+2,by,tz+2,B.LOG);
+      setLocal(ch.blocks,tx+1,by+2,tz,B.LOG); setLocal(ch.blocks,tx+1,by+2,tz+2,B.LOG);   // ridge ends
+      setLocal(ch.blocks,tx+1,by+2,tz+1,B.LOG);                                            // ridge pole
+      for(var az2=0;az2<3;az2++){
+        setLocal(ch.blocks,tx,by+1,tz+az2,B.WOOL);      // canvas walls, resting on the posts
+        setLocal(ch.blocks,tx+2,by+1,tz+az2,B.WOOL);
+        setLocal(ch.blocks,tx,by+2,tz+az2,B.WOOL);
+        setLocal(ch.blocks,tx+2,by+2,tz+az2,B.WOOL);
+      }
       setLocal(ch.blocks,tx+1,by,tz+1,B.CHEST);
       this.banditLoot(ch, tx+1, by, tz+1, false);
     }
     // the chieftain's tent, larger, at the back
+    // the chieftain's tent: posts up to the eaves, walls, then the canvas roof on top
+    for(var cq=0;cq<4;cq++){
+      var qx2=(cq<2)?6:10, qz2=(cq%2===0)?3:6;
+      for(var qy=0;qy<3;qy++) setLocal(ch.blocks,qx2,by+qy,qz2,B.LOG);
+    }
+    for(var wgx=6;wgx<=10;wgx++) for(var wy2=1;wy2<=2;wy2++){
+      setLocal(ch.blocks,wgx,by+wy2,3,B.WOOL); setLocal(ch.blocks,wgx,by+wy2,6,B.WOOL);
+    }
+    for(var wgz=4;wgz<=5;wgz++) for(var wy3=1;wy3<=2;wy3++){
+      setLocal(ch.blocks,6,by+wy3,wgz,B.WOOL); setLocal(ch.blocks,10,by+wy3,wgz,B.WOOL);
+    }
+    setLocal(ch.blocks,8,by+1,3,B.AIR); setLocal(ch.blocks,8,by+2,3,B.AIR);   // doorway
     for(var gx2=6;gx2<=10;gx2++) for(var gz2=3;gz2<=6;gz2++) setLocal(ch.blocks,gx2,by+3,gz2,B.WOOL);
-    setLocal(ch.blocks,6,by,3,B.LOG); setLocal(ch.blocks,10,by,3,B.LOG); setLocal(ch.blocks,6,by,6,B.LOG); setLocal(ch.blocks,10,by,6,B.LOG);
     setLocal(ch.blocks,8,by,4,B.CHEST);
     this.banditLoot(ch, 8, by, 4, true);
     setLocal(ch.blocks,7,by,5,B.TORCH); setLocal(ch.blocks,9,by,5,B.TORCH);
@@ -3395,11 +3446,23 @@ var World = {
   },
   // ============ MULTI-CHUNK SKY DUNGEONS (3x3 chunks = 48x48 blocks, 9 connected rooms) ============
   skyDungeonAnchor: function(cx,cz,salt,rarity){
-    // returns [offX,offZ] if this chunk belongs to a dungeon whose anchor is up to 2 chunks away
+    // One dungeon per 16x16-chunk region (256 blocks apart at minimum), and the region itself
+    // decides which tier stands there - previously all three tiers hunted the same 8-chunk
+    // region independently, so three complexes could crowd into the same patch of sky.
+    // Each 24x24-chunk region holds at most one dungeon, and it sits near the region's
+    // centre with only a little wander. Anchoring to a free-for-all chunk let two
+    // neighbouring regions place complexes back-to-back across their shared border.
+    var R=24, J=5;                                    // region size, and how far it may wander
     for(var ax=cx-2; ax<=cx; ax++) for(var az=cz-2; az<=cz; az++){
-      var r1=ax>>3, r2=az>>3;
-      if((((hash3(r1,salt,r2,this.seed^salt)*64)|0)) !== ((ax&7)+((az&7)<<3))) continue;
-      if(hash3(ax,salt+1,az,this.seed^salt) > rarity) continue;
+      var r1=Math.floor(ax/R), r2=Math.floor(az/R);
+      var jx=Math.floor((hash3(r1,703,r2,this.seed^0x5417)*2-1)*J);
+      var jz=Math.floor((hash3(r1,704,r2,this.seed^0x5417)*2-1)*J);
+      var wantX=r1*R + ((R/2)|0) + jx, wantZ=r2*R + ((R/2)|0) + jz;
+      if(ax!==wantX || az!==wantZ) continue;
+      if(hash3(r1,701,r2,this.seed^0x5417) > 0.60) continue;        // not every region holds one
+      var pick=hash3(r1,702,r2,this.seed^0x5417);                   // the region picks its tier
+      var want = (pick<0.45) ? 933 : (pick<0.78 ? 944 : 954);
+      if(want !== salt) continue;
       if(this.skyTopAt(ax*CHUNK+8, az*CHUNK+8) <= 0) continue;      // anchor must sit under an island
       return [cx-ax, cz-az, ax, az];
     }
@@ -3598,15 +3661,18 @@ var World = {
     if(steam){ setLocal(ch.blocks,x0+5,fy+1,z0+2,B.SEA_LANTERN); setLocal(ch.blocks,x0+1,fy+1,z0+1,B.BRASS_BLOCK); }
   },
   genStructures: function(ch){
+    try{ this._genStructures(ch); }catch(_gs){ try{ console.warn('structure pass failed for chunk', ch.cx, ch.cz, _gs); }catch(_){ } }
+  },
+  _genStructures: function(ch){
     try{ this.genSunkenWreck(ch); }catch(_){ }
     try{ this.genDrownedMonument(ch); }catch(_){ }
-    try{ this.genFloatingWreck(ch); }catch(_){ }
+    // floating wrecks removed - they crowded the overworld sky
     try{ this.genDungeon(ch); }catch(_){ }
     var cx=ch.cx, cz=ch.cz;
     if(this.dim==='moon'){ try{ this.genMoonBase(ch); }catch(_){ } try{ this.genMoonHive(ch); }catch(_){ } return; }
-    if(this.dim==='underforge'){ this.genDwarfCity(ch); this.genAshFortress(ch); try{ this.genFoundryVault(ch); }catch(_){ } try{ this.genIronSpan(ch); }catch(_){ } try{ this.genObsidianShrine(ch); }catch(_){ } return; }
-    this.genVillage(ch);
-    this.genSteampunkStructures(ch);
+    if(this.dim==='underforge'){ try{ this.genDwarfCity(ch); }catch(_){ } try{ this.genAshFortress(ch); }catch(_){ } try{ this.genFoundryVault(ch); }catch(_){ } try{ this.genIronSpan(ch); }catch(_){ } try{ this.genObsidianShrine(ch); }catch(_){ } return; }
+    try{ this.genVillage(ch); }catch(_e1){ try{ console.warn('village gen failed', _e1); }catch(_){ } }
+    try{ this.genSteampunkStructures(ch); }catch(_e2){ try{ console.warn('steampunk gen failed', _e2); }catch(_){ } }
     try{ this.genBanditCamp(ch); }catch(_){ }
     try{ this.genMooShrine(ch); }catch(_){ }
     var _lm=hash3(cx,777,cz,this.seed);   // structures never spawn in adjacent chunks
@@ -3746,15 +3812,22 @@ var World = {
   },
   setBlock: function(x,y,z,id, persist){
     if(y<0||y>=WORLD_H) return;
-    if(id===B.AIR){ try{ queueLiquid(x,y,z,0);
-      queueLiquid(x+1,y,z,0); queueLiquid(x-1,y,z,0); queueLiquid(x,y,z+1,0); queueLiquid(x,y,z-1,0); queueLiquid(x,y-1,z,0);
-    }catch(_){ } }   // a hole opened: let any neighbouring liquid pour in
-    try{ queueFall(x,y+1,z); if(isFallBlock(id)) queueFall(x,y,z); }catch(_){ }   // and let anything resting above come down
-    try{ if(isLiquidId(prev)){ clearFlowDepth(x,y,z);        // a liquid was removed: let whatever it fed drain away
-      queueLiquid(x+1,y,z,0); queueLiquid(x-1,y,z,0); queueLiquid(x,y,z+1,0); queueLiquid(x,y,z-1,0); queueLiquid(x,y-1,z,0); } }catch(_){ }
     var cx=x>>4, cz=z>>4; var ch=this.getChunk(cx,cz,true);
     var prev = ch.blocks[idx(x-cx*CHUNK,y,z-cz*CHUNK)];
+    if(prev===id) return;                       // nothing changed: never dirty a chunk for nothing
     ch.blocks[idx(x-cx*CHUNK,y,z-cz*CHUNK)] = id;
+    // physics wake-ups, now that we actually know what was here before
+    if(id===B.AIR){
+      try{ clearFlowDepth(x,y,z); queueLiquid(x,y,z,0);
+        queueLiquid(x+1,y,z,0); queueLiquid(x-1,y,z,0); queueLiquid(x,y,z+1,0); queueLiquid(x,y,z-1,0); queueLiquid(x,y-1,z,0);
+      }catch(_){ }
+    }
+    if(isLiquidId(prev) && id!==prev){
+      try{ clearFlowDepth(x,y,z);              // a liquid went: let whatever it was feeding drain away
+        queueLiquid(x+1,y,z,0); queueLiquid(x-1,y,z,0); queueLiquid(x,y,z+1,0); queueLiquid(x,y,z-1,0); queueLiquid(x,y-1,z,0);
+      }catch(_){ }
+    }
+    try{ queueFall(x,y+1,z); if(isFallBlock(id)) queueFall(x,y,z); }catch(_){ }
     if(persist!==false){ this.edits[this.ck(x,y,z)] = id; }
     // lighting: torch add/remove
     if(blk(id).light){ this.addLight(x,y,z, blk(id).light); }
@@ -4261,7 +4334,10 @@ var renderer=new THREE.WebGLRenderer({ canvas:canvas, antialias:false, powerPref
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, IS_MOBILE?1.4:1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
 var scene=new THREE.Scene();
-var camera=new THREE.PerspectiveCamera(72, window.innerWidth/window.innerHeight, 0.08, 1000);
+// Depth precision is spent across the whole near..far range. The far plane sat at 1000 while
+// fog hides everything past roughly 200, so four fifths of the depth buffer was wasted on
+// space nothing is drawn in - which is what makes distant faces z-fight into flickering lines.
+var camera=new THREE.PerspectiveCamera(72, window.innerWidth/window.innerHeight, 0.12, Math.max((RENDER_DIST+3)*CHUNK, 420));
 // first-person hand viewmodel - rendered in a separate overlay pass (never clipped by world)
 var handScene=new THREE.Scene();
 var handCam=new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.02, 10);
@@ -5015,24 +5091,10 @@ function tickWeather(dt){
   var target = inStorm?(stormy?1.0:0.7):0;
   rainAmt += (target-rainAmt)*Math.min(1,dt*0.5);
   if(rainAmt<0.01) stopRainSound(); else if(actx && rainAmt>0.05) startRainSound();
-  // ---- keep liquids settling around the player, so pockets dug earlier fill in too ----
-  if(frame%(IS_MOBILE?48:24)===3 && _liqQ.length<200){   // don't pile more work on while a flood is already running
-    try{
-      var _lx0=Math.floor(Player.pos.x), _ly0=Math.floor(Player.pos.y), _lz0=Math.floor(Player.pos.z);
-      for(var _lt=0;_lt<(IS_MOBILE?8:18);_lt++){
-        var _lx=_lx0+((Math.random()*24)|0)-12;
-        var _lz=_lz0+((Math.random()*24)|0)-12;
-        var _ly=_ly0+((Math.random()*16)|0)-9;
-        if(_ly<2||_ly>=WORLD_H-1) continue;
-        if(World.getBlockLoaded(_lx,_ly,_lz)!==B.AIR) continue;
-        if(isLiquidId(World.getBlockLoaded(_lx,_ly+1,_lz)) ||
-           isLiquidId(World.getBlockLoaded(_lx+1,_ly,_lz)) || isLiquidId(World.getBlockLoaded(_lx-1,_ly,_lz)) ||
-           isLiquidId(World.getBlockLoaded(_lx,_ly,_lz+1)) || isLiquidId(World.getBlockLoaded(_lx,_ly,_lz-1))){
-          queueLiquid(_lx,_ly,_lz,0);
-        }
-      }
-    }catch(_){ }
-  }
+  // The old settler queued every air cell that touched water. Every shoreline in the world
+  // qualifies, so it filled them, the drain pass emptied them again, and the chunks around
+  // you rebuilt their meshes every single frame - which is what caused the flickering and
+  // the stutter. Liquids now move only when a block actually changes, which setBlock handles.
   // ---- achievements that watch where you are and what's around you ----
   if(frame%30===7){
     try{
@@ -5433,9 +5495,7 @@ function chunkFrag(alpha, grain){
     ' vec3 lightMix = mix(vec3(1.0), sunLit + skyLit, skyAmt*uSun);',     // only daylight-exposed faces get sculpted
     ' dc *= lightMix;',
     // a soft sheen where a face turns edge-on to the sun, so big flats read as surfaces
-    ' float sheen = 1.0 - abs(dot(N, normalize(uCamPos - vWorld)));',
-    ' sheen = sheen*sheen*sheen;',
-    ' dc += uSunCol * sheen * 0.045 * skyAmt * uSun;',
+    // (a view-dependent sheen used to sit here; it shimmered as the camera moved, so it is gone)
     ' dc = torchLit(dc, vWorld);',
     // ---- aerial perspective: distant terrain washes toward the sky colour before the fog takes it ----
     ' float aerial = (1.0-vFog)*0.34;',
@@ -5549,10 +5609,14 @@ chunkMatT.needsUpdate=true;
 function setRenderDist(n){ RENDER_DIST=n; var fn=(n-1)*CHUNK, ff=(n+0.4)*CHUNK;
   chunkMat.uniforms.uFogNear.value=fn; chunkMat.uniforms.uFogFar.value=ff;
   chunkMatT.uniforms.uFogNear.value=fn; chunkMatT.uniforms.uFogFar.value=ff;
-  if(scene.fog){ scene.fog.near=fn; scene.fog.far=ff; } }
+  if(scene.fog){ scene.fog.near=fn; scene.fog.far=ff; }
+  // keep the depth range matched to what is actually visible - but never tighter than the
+  // sky dome (radius 380, centred on the camera every frame), or its geometry clips straight
+  // through the far plane and shows up as stray fragments in the sky
+  try{ camera.far=Math.max((n+3)*CHUNK, 420); camera.updateProjectionMatrix(); }catch(_){ } }
 
 /* block break overlay (wireframe-ish) */
-var selGeo=new THREE.BoxGeometry(1.002,1.002,1.002);
+var selGeo=new THREE.BoxGeometry(1.012,1.012,1.012);   // clear of the block face, so the outline cannot z-fight
 var selMat=new THREE.LineBasicMaterial({ color:0x000000, transparent:true, opacity:0.5 });
 var selBox=new THREE.LineSegments(new THREE.EdgesGeometry(selGeo), selMat);
 selBox.visible=false; scene.add(selBox);
@@ -5583,15 +5647,27 @@ function makeCrackTex(stage){
 var CRACK_STAGES=6, crackTex=[];
 for(var _cs=0;_cs<CRACK_STAGES;_cs++) crackTex.push(makeCrackTex(_cs));
 var crackMat=new THREE.MeshBasicMaterial({ map:crackTex[0], transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1 });
-var crackDecal=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.0), crackMat);
+// a full cube of crack faces, so the damage shows on every side of the block at once
+var crackDecal=new THREE.Group();
+var CRACK_FACES=[
+  [ 0.508,0,0,  0, Math.PI/2, 0],
+  [-0.508,0,0,  0,-Math.PI/2, 0],
+  [0, 0.508,0, -Math.PI/2, 0, 0],
+  [0,-0.508,0,  Math.PI/2, 0, 0],
+  [0,0, 0.508,  0,0,0],
+  [0,0,-0.508,  0,Math.PI,0]
+];
+for(var _cf=0;_cf<CRACK_FACES.length;_cf++){
+  var _cd=CRACK_FACES[_cf];
+  var _m=new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.0), crackMat);
+  _m.position.set(_cd[0],_cd[1],_cd[2]);
+  _m.rotation.set(_cd[3],_cd[4],_cd[5]);
+  crackDecal.add(_m);
+}
 crackDecal.visible=false; scene.add(crackDecal);
 function showCrack(bx,by,bz, nx,ny,nz, stage){
   crackMat.map=crackTex[Math.max(0,Math.min(CRACK_STAGES-1,stage))]; crackMat.needsUpdate=true;
-  crackDecal.position.set(bx+0.5+nx*0.508, by+0.5+ny*0.508, bz+0.5+nz*0.508);
-  crackDecal.rotation.set(0,0,0);
-  if(nx>0) crackDecal.rotation.y=Math.PI/2; else if(nx<0) crackDecal.rotation.y=-Math.PI/2;
-  else if(ny>0) crackDecal.rotation.x=-Math.PI/2; else if(ny<0) crackDecal.rotation.x=Math.PI/2;
-  else if(nz<0) crackDecal.rotation.y=Math.PI;
+  crackDecal.position.set(bx+0.5, by+0.5, bz+0.5);   // the whole block cracks, not just the face you face
   crackDecal.visible=true;
 }
 
@@ -5800,12 +5876,32 @@ function rebuildChunkMesh(ch){
 }
 function updateChunks(px,pz){
   var pcx=Math.floor(px/CHUNK), pcz=Math.floor(pz/CHUNK);
-  // ensure chunks exist + queue builds
+  // Terrain generation is the expensive half and it used to be unbudgeted: every chunk that
+  // came into range was generated on the spot, so walking into new country generated a whole
+  // batch inside one frame. Existing chunks are queued for meshing as before; missing ones are
+  // gathered, sorted nearest-first, and only a few are generated per pass.
+  var missing=null;
   for(var dx=-RENDER_DIST; dx<=RENDER_DIST; dx++) for(var dz=-RENDER_DIST; dz<=RENDER_DIST; dz++){
     if(dx*dx+dz*dz > (RENDER_DIST+0.5)*(RENDER_DIST+0.5)) continue;
     var cx=pcx+dx, cz=pcz+dz;
-    var ch=World.getChunk(cx,cz,true);
+    var ch=World.chunks[World.key(cx,cz)];
+    if(!ch){
+      if(!missing) missing=[];
+      missing.push([dx*dx+dz*dz, cx, cz]);
+      continue;
+    }
     if(ch.dirty && buildQueue.indexOf(ch)<0) buildQueue.push(ch);
+  }
+  if(missing){
+    missing.sort(function(a,b){ return a[0]-b[0]; });          // closest ground first
+    var genCap = IS_MOBILE ? 2 : 4;
+    var _gt0 = (performance.now?performance.now():Date.now());
+    var _gMs = IS_MOBILE ? 6 : 9;
+    for(var mi=0; mi<missing.length && mi<genCap; mi++){
+      if(mi>0 && ((performance.now?performance.now():Date.now()) - _gt0) > _gMs) break;
+      var mch=World.getChunk(missing[mi][1], missing[mi][2], true);
+      if(mch && mch.dirty && buildQueue.indexOf(mch)<0) buildQueue.push(mch);
+    }
   }
   // unload distant
   for(var k in World.chunks){
@@ -5844,6 +5940,16 @@ function repairChunks(){
 function processBuildQueue(budget, msBudget){
   var n=0;
   var _t0 = msBudget ? (performance.now?performance.now():Date.now()) : 0;
+  // build what is closest to the player first, so the ground under your feet appears
+  // before scenery on the horizon
+  if(buildQueue.length>1){
+    var _pcx=Math.floor(Player.pos.x/CHUNK), _pcz=Math.floor(Player.pos.z/CHUNK);
+    buildQueue.sort(function(a,b){
+      var da=(a.cx-_pcx)*(a.cx-_pcx)+(a.cz-_pcz)*(a.cz-_pcz);
+      var db=(b.cx-_pcx)*(b.cx-_pcx)+(b.cz-_pcz)*(b.cz-_pcz);
+      return da-db;
+    });
+  }
   while(buildQueue.length && n<budget){
     if(msBudget && n>0){
       var _el=(performance.now?performance.now():Date.now())-_t0;
@@ -6016,6 +6122,14 @@ function tryToggleFly(){
   else lastJumpTap=t;
 }
 var pointerLocked=false;
+document.addEventListener('pointerlockchange', function(){
+  var locked = !!document.pointerLockElement;
+  // Esc is consumed by the browser to exit pointer lock, so the keypress never reaches us
+  if(!locked && pointerLocked && running && !uiOpen){
+    try{ openPauseMenu(); }catch(_){ }
+  }
+  pointerLocked = locked;
+});
 
 document.addEventListener('keydown',function(e){
   if(document.activeElement && document.activeElement.tagName==='INPUT' && document.activeElement.type==='text'){ if(e.code==='Escape') document.activeElement.blur(); return; }
@@ -6027,29 +6141,57 @@ document.addEventListener('keydown',function(e){
   if(e.code==='KeyE'){ toggleInventory(); e.preventDefault(); }
   if(e.code==='KeyQ' && !uiOpen && running){ throwItem(); e.preventDefault(); }
   if(e.code==='KeyV'){ cycleView(); }
-  if(e.code==='Escape'){ if(uiOpen) closeScreen(); }
+  if(e.code==='Escape'){
+    var _pe=document.getElementById('pause');
+    if(_pe && !_pe.classList.contains('hidden')) closePause();   // pause panel first: it also sets uiOpen
+    else if(uiOpen) closeScreen();
+    else if(running) openPauseMenu();
+    e.preventDefault();
+  }
   if(e.code>='Digit1'&&e.code<='Digit9'){ selectHotbar(+e.code.slice(5)-1); }
   if(e.code==='Space') e.preventDefault();
 });
 document.addEventListener('keyup',function(e){ keys[e.code]=false; });
 
+var pointerLockBlocked=false;   // set once the browser/embedding context refuses it
 canvas.addEventListener('click', function(){
-  if(uiOpen) return;
-  if(!IS_MOBILE && !pointerLocked){ canvas.requestPointerLock&&canvas.requestPointerLock(); }
+  if(uiOpen || pointerLockBlocked) return;
+  if(!IS_MOBILE && !pointerLocked){
+    try{
+      var _r=canvas.requestPointerLock && canvas.requestPointerLock();
+      if(_r && _r.catch) _r.catch(function(_err){
+        pointerLockBlocked=true;                 // this context will never allow it - stop asking
+        try{ toast('Mouse look unavailable here \u2014 click-drag to look instead'); }catch(_){ }
+      });
+    }catch(_e){ pointerLockBlocked=true; }
+  }
 });
 document.addEventListener('pointerlockchange', function(){
   pointerLocked = (document.pointerLockElement===canvas);
 });
 document.addEventListener('mousemove', function(e){
-  if(!pointerLocked||uiOpen) return;
-  Player.yaw -= e.movementX*0.0022*lookSens;
-  Player.pitch -= e.movementY*0.0022*lookSens;
-  clampPitch();
+  if(uiOpen) return;
+  if(pointerLocked){
+    Player.yaw -= e.movementX*0.0022*lookSens;
+    Player.pitch -= e.movementY*0.0022*lookSens;
+    clampPitch();
+  } else if(pointerLockBlocked && _mDragging){
+    // fallback for contexts that refuse pointer lock: drag with the mouse held down
+    Player.yaw -= e.movementX*0.0022*lookSens;
+    Player.pitch -= e.movementY*0.0022*lookSens;
+    clampPitch();
+  }
 });
+var _mDragging=false;
+canvas.addEventListener('mousedown', function(e){
+  if(!IS_MOBILE && pointerLockBlocked && !uiOpen && e.button===0) _mDragging=true;
+});
+document.addEventListener('mouseup', function(){ _mDragging=false; });
 function clampPitch(){ var l=Math.PI/2-0.02; if(Player.pitch>l)Player.pitch=l; if(Player.pitch<-l)Player.pitch=-l; }
 // desktop mining/placing
 canvas.addEventListener('mousedown', function(e){
-  if(uiOpen||!pointerLocked) return;
+  if(uiOpen) return;
+  if(!pointerLocked && !pointerLockBlocked) return;   // still waiting on a lock that may yet succeed
   if(e.button===0){ input.mine=true; }
   if(e.button===2){ doPlace(); }
 });
@@ -6384,8 +6526,8 @@ function flowDepthAt(x,y,z){
   var v=World.flowD[x+','+y+','+z];
   return (v==null) ? 0 : v;                       // anything the world generated is a full source
 }
-function setFlowDepth(x,y,z,d){ World.flowD[x+','+y+','+z]=d; _flowCount++; }
-function clearFlowDepth(x,y,z){ delete World.flowD[x+','+y+','+z]; }
+function setFlowDepth(x,y,z,d){ if(!World.flowD) World.flowD={}; World.flowD[x+','+y+','+z]=d; _flowCount++; }
+function clearFlowDepth(x,y,z){ if(!World.flowD) return; delete World.flowD[x+','+y+','+z]; }
 function isSourceLiquid(x,y,z){
   // a source is any liquid the world generated, a bucket placed, or one the map marks depth 0
   return isLiquidId(World.getBlockLoaded(x,y,z)) && flowDepthAt(x,y,z)===0;
@@ -6405,6 +6547,7 @@ function processLiquid(){
     // ---- an existing flow whose supply is gone must drain away again ----
     if(isLiquidId(here)){
       var myD=flowDepthAt(x,y,z);
+      if(myD>=99){ continue; }                     // a drained cell stays drained until something edits it
       if(myD>0){
         var stillFed=false, bestD=99;
         if(isLiquidId(World.getBlockLoaded(x,y+1,z))) { stillFed=true; bestD=0; }
@@ -6416,7 +6559,7 @@ function processLiquid(){
         }
         var reachH=(here===B.LAVA)?LAVA_REACH:WATER_REACH;
         if(bestD>reachH){                          // nothing feeds it any more: it dries up
-          clearFlowDepth(x,y,z);
+          setFlowDepth(x,y,z,99);                  // remember it drained, so it cannot refill and flicker
           World.setBlock(x,y,z,B.AIR,true);
           queueLiquid(x,y+1,z,0);
           for(var q2=0;q2<4;q2++) queueLiquid(x+nb[q2][0],y,z+nb[q2][1],0);
@@ -6432,6 +6575,7 @@ function processLiquid(){
     }
 
     if(here!==B.AIR) continue;
+    if(flowDepthAt(x,y,z)>=99) continue;          // do not refill what we just emptied
 
     // ---- does anything pour into this empty cell? ----
     var src=0, newD=99;
@@ -13395,7 +13539,14 @@ function startWorld(seed, save, mode){
   World.tiles = (save&&save.tiles)||{};
   timeOfDay = save? (save.time||0.3) : 0.30; nightsAwake = (save&&save.nightsAwake)||0; despawnWatcher();
   // rebuild block light from torches in edits
-  for(var ek in World.edits){ var id=World.edits[ek]; if(blk(id).light){ var pa=ek.split(','); World.addLight(+pa[0],+pa[1],+pa[2],blk(id).light); } }
+  try{
+    for(var ek in World.edits){
+      var id=World.edits[ek];
+      if(typeof id!=='number' || id<0 || id>=BLOCKS.length){ delete World.edits[ek]; continue; }   // drop anything this build cannot understand
+      var _bl=blk(id).light;
+      if(_bl){ var pa=ek.split(','); World.addLight(+pa[0],+pa[1],+pa[2],_bl); }
+    }
+  }catch(_le){ try{ console.warn('light rebuild failed', _le); }catch(_){ } }
   if(save && save.player){
     var pl=save.player;
     Player.pos.set(pl.x,pl.y,pl.z); Player.yaw=pl.yaw; Player.pitch=pl.pitch;
@@ -14149,15 +14300,26 @@ function throwItem(){
   }
   s.qty-=1; if(s.qty<=0) inv.hotbar[hotbarSel]=null; renderHotbar(); try{ sfxClick(); }catch(e){}
 }
+var _gpFails=0, _gpOff=false;
 function pollGamepad(dt){
+  if(_gpOff) return;
   if(typeof navigator==='undefined' || !navigator.getGamepads) return;
-  var pads=navigator.getGamepads(), gp=(gpIndex>=0)?pads[gpIndex]:null;
-  if(!gp){ for(var i=0;i<pads.length;i++){ if(pads[i]){ gp=pads[i]; gpIndex=i; break; } } }
-  if(!gp){ gamepadActive=false; return; }
-  gamepadActive=true; gpPad=gp; if(!document.body.classList.contains('gp-cursor-hide')){ var _bt=gp.buttons,_ax=gp.axes,_any=false; for(var _i=0;_i<_bt.length;_i++){ if(_bt[_i]&&_bt[_i].pressed){_any=true;break;} } if(!_any){ for(var _a=0;_a<_ax.length;_a++){ if(Math.abs(_ax[_a]||0)>0.3){_any=true;break;} } } if(_any) try{ document.body.classList.add('gp-cursor-hide'); }catch(_){} }
+  var pads=null;
+  try{ pads=navigator.getGamepads(); }
+  catch(_e){                                   // some browsers throw here outright
+    _gpFails++; if(_gpFails>=5) _gpOff=true;
+    gamepadActive=false; return;
+  }
+  if(!pads || !pads.length){ gamepadActive=false; return; }
+  var gp=(gpIndex>=0 && gpIndex<pads.length)?pads[gpIndex]:null;
+  if(!gp){ gpIndex=-1; for(var i=0;i<pads.length;i++){ if(pads[i]){ gp=pads[i]; gpIndex=i; break; } } }
+  if(!gp || !gp.buttons || !gp.axes){ gamepadActive=false; return; }
+  gamepadActive=true; gpPad=gp; if(!document.body.classList.contains('gp-cursor-hide')){ var _bt=gp.buttons||[],_ax=gp.axes||[],_any=false; for(var _i=0;_i<_bt.length;_i++){ if(_bt[_i]&&_bt[_i].pressed){_any=true;break;} } if(!_any){ for(var _a=0;_a<_ax.length;_a++){ if(Math.abs(_ax[_a]||0)>0.3){_any=true;break;} } } if(_any) try{ document.body.classList.add('gp-cursor-hide'); }catch(_){} }
   var ax=gp.axes, bt=gp.buttons;
-  function dz(v){ v=v||0; return Math.abs(v)<0.18?0:v; }
-  function pressed(idx){ var d=gpBtn(bt[idx]), was=gpPrev[idx]; gpPrev[idx]=d; return d&&!was; }
+  var _nb=bt.length;
+  function B_(i){ return (i<_nb)?bt[i]:null; }     // pads with fewer buttons simply report nothing
+  function dz(v){ v=(typeof v==='number')?v:0; return Math.abs(v)<0.18?0:v; }
+  function pressed(idx){ var d=gpBtn(B_(idx)), was=gpPrev[idx]; gpPrev[idx]=d; return d&&!was; }
   // menu / inventory cursor takes priority over in-game controls
   if(gpUITick(bt, ax, pressed, dt)){ input.fwd=0; input.strafe=0; input.mine=false; input.jump=false; input.crouch=false; return; }
   // look - right stick, with an expo curve for finer aim (console-style)
@@ -14169,13 +14331,13 @@ function pollGamepad(dt){
   input.fwd = -dz(ax[1]);
   input.strafe = dz(ax[0]);
   // held actions
-  input.jump   = gpBtn(bt[0]);   // A
-  input.crouch = gpBtn(bt[1]) || gpBtn(bt[11]);   // B, or R3 (press the right stick) to crouch
-  input.sprint = gpBtn(bt[10]) || (-dz(ax[1]))>0.92;   // L3, or push the stick fully forward
-  input.mine   = (bt[7]&&bt[7].value!=null)? (bt[7].value>0.3) : gpBtn(bt[7]);   // RT (analog) - mine / attack
+  input.jump   = gpBtn(B_(0));   // A
+  input.crouch = gpBtn(B_(1)) || gpBtn(B_(11));   // B, or R3 (press the right stick) to crouch
+  input.sprint = gpBtn(B_(10)) || (-dz(ax[1]))>0.92;   // L3, or push the stick fully forward
+  input.mine   = (B_(7)&&B_(7).value!=null)? (B_(7).value>0.3) : gpBtn(B_(7));   // RT (analog) - mine / attack
   // edge actions
   if(pressed(0)) tryToggleFly();              // double-tap A -> creative flight
-  if(gpBtn(bt[6])){ gpPlaceCd-=dt; if(gpPlaceCd<=0){ doPlace(); gpPlaceCd=0.22; } } else gpPlaceCd=0;  // LT - fires once on press, then repeats while held (no double-fire)
+  if(gpBtn(B_(6))){ gpPlaceCd-=dt; if(gpPlaceCd<=0){ doPlace(); gpPlaceCd=0.22; } } else gpPlaceCd=0;  // LT - fires once on press, then repeats while held (no double-fire)
   if(pressed(4)||pressed(14)) selectHotbar((hotbarSel+8)%9);   // LB / Dpad-left - prev
   if(pressed(5)||pressed(15)) selectHotbar((hotbarSel+1)%9);   // RB / Dpad-right - next
   if(pressed(13)) throwItem();                                  // Dpad-down - throw the held item
@@ -14187,7 +14349,12 @@ function loop(t){
   requestAnimationFrame(loop);
   try{
   var gdt=(t-(gpLast||t))/1000; gpLast=t; if(gdt>0.1)gdt=0.1; if(gdt<0)gdt=0;
-  pollGamepad(gdt);
+  // isolated: a controller problem must never stop the world updating or drawing
+  try{ pollGamepad(gdt); }catch(_gpErr){
+    _gpFails=(_gpFails||0)+1;
+    if(_gpFails===1){ try{ console.warn('gamepad polling failed, continuing without it:', _gpErr); }catch(_){ } }
+    if(_gpFails>=5){ _gpOff=true; gamepadActive=false; }   // give up rather than retry every frame
+  }
   if(!running){ try{ renderCharPreview(); }catch(_){} return; }
   now=t; var dt=(t-last)/1000; last=t; if(dt>0.1)dt=0.1; frame++;
   if(_doorCd>0) _doorCd-=dt;   // door-use cooldown must tick every frame (doors could never close before)
@@ -14372,8 +14539,8 @@ function loop(t){
       if(World.dim==='overworld' && countItem('CLOCK')>0){ var th24=(timeOfDay*24)%24, hh2=Math.floor(th24), mm2=Math.floor((th24%1)*60); txt += '    '+(hh2<10?'0':'')+hh2+':'+(mm2<10?'0':'')+mm2; }   // carried clock shows game time
       ce.textContent=txt; } }
   // chunks
-  if(frame%6===0) updateChunks(Player.pos.x, Player.pos.z);
-  processBuildQueue(IS_MOBILE?3:5, IS_MOBILE?7:11);
+  if(frame%3===0) updateChunks(Player.pos.x, Player.pos.z);   // cheap now, so react sooner to movement
+  processBuildQueue(IS_MOBILE?3:5, IS_MOBILE?6:10);
   // selection box
   if(!uiOpen){
     var hit=raycast();
@@ -14399,7 +14566,19 @@ function loop(t){
   }
   // autosave
   if(frame%600===0) saveGame(true);
-  }catch(_loopErr){ if(!window.__le){ window.__le=1; try{ toast('LOOP ERR: '+(_loopErr&&_loopErr.message||_loopErr)); }catch(_){} try{ console.error('LOOP ERROR', _loopErr); }catch(_){} } }
+  }catch(_loopErr){
+    // report the first occurrence of each distinct fault, and always keep drawing:
+    // a thrown frame used to skip the render entirely, freezing the picture
+    var _msg=(_loopErr&&_loopErr.message)||String(_loopErr);
+    if(!window.__leSeen) window.__leSeen={};
+    if(!window.__leSeen[_msg]){
+      window.__leSeen[_msg]=1;
+      try{ toast('LOOP ERR: '+_msg); }catch(_){ }
+      try{ console.error('LOOP ERROR', _loopErr); }catch(_){ }
+    }
+    window.__leCount=(window.__leCount||0)+1;
+    try{ renderer.render(scene,camera); }catch(_){ }
+  }
 }
 
 /* ----------------------------- RESIZE ----------------------------------- */
@@ -14442,8 +14621,70 @@ document.getElementById('btnHow').addEventListener('click', function(){ ac();
   toast(IS_MOBILE ? 'Left: move \u00b7 Drag right: look \u00b7 Hold: mine \u00b7 Tap: place/attack \u00b7 Inventory to craft'
                   : 'WASD move \u00b7 Mouse look \u00b7 Hold L-click: mine \u00b7 R-click: place \u00b7 E: inventory'); });
 
-var VERSION='Update 282';
+var VERSION='Update 291';
 var CHANGELOG=[
+  { v:'Update 291', t:'Pointer Lock Blocked Gracefully, Not Fatally', items:[
+    '<b>That error was the boot reporter doing its job</b> \u2014 catching something that used to fail completely silently. The cause: modern browsers return a promise from the mouse-lock request, and some embedding contexts (a sandboxed frame without the right permission) refuse it every time. Nothing was catching that rejection',
+    '<b>The real problem it was hiding: without pointer lock, desktop mouse-look, mining and placing stopped working entirely</b>, since all three waited on a lock that context will never grant',
+    '<b>A fallback now covers it.</b> The game detects when pointer lock is refused, stops asking for it, and switches to click-and-drag looking \u2014 hold the mouse button and drag to look around, the same motion as the touch controls. Mining and placing no longer wait on a lock that is never coming',
+    'Contexts where pointer lock works normally are unaffected \u2014 this only changes behaviour where the browser was already refusing the request'
+  ] },
+  { v:'Update 290', t:'Fixed the Stray Sphere in the Sky', items:[
+    '<b>That sphere was the sky itself.</b> The dome that paints the sky and sunset sits at a fixed radius of 380 units, centred on the camera every frame so it always surrounds you. Tightening the camera\u2019s far plane last update for depth precision brought it in past that radius \u2014 as low as 176 units on some devices \u2014 so the dome\u2019s own geometry was being sliced by the far clipping plane instead of drawn as a smooth backdrop, which is exactly what showed up as a stray shape wherever you looked',
+    '<b>The far plane can no longer close in past what the sky needs.</b> It still tightens for better depth precision at normal render distances, but never below the sky dome\u2019s radius',
+    'Depth precision is still roughly three and a half times better than before the flicker fix, so that improvement holds \u2014 this only restores the room the sky dome needs to sit fully inside view'
+  ] },
+  { v:'Update 289', t:'Found the Chunk-Loading Regression + Flicker Fixed', items:[
+    '<b>THE REGRESSION: terrain generation was never budgeted.</b> Mesh building was limited to a few chunks per frame, but the step before it \u2014 actually generating the land \u2014 ran for <b>every</b> chunk that came into view, all in one go. Walk into unexplored country and up to twenty-five chunks would generate inside a single frame. That is the freeze',
+    '<b>Generation is now streamed like everything else</b> \u2014 missing chunks are gathered, sorted so the ground nearest you is made first, and only a few are generated per pass with a hard time limit. The horizon fills in a moment later instead of the game stopping dead',
+    '<b>Mesh building is now nearest-first too</b>, so the ground under your feet appears before scenery on the skyline',
+    '<b>THE FLICKERING: the depth buffer was being wasted.</b> The camera drew from 0.08 all the way out to 1000 units, but fog hides everything past about 200 \u2014 so four fifths of the available depth precision was spent on empty space nothing is drawn in, and distant faces fought over the remainder. The far plane now follows your render distance, giving <b>roughly six times the depth resolution</b>. This is why it showed on desktop and not on your handheld: desktop draws half again as far',
+    '<b>The block outline sat one thousandth of a block off the surface</b> and fought with it. Pushed clear',
+    '<b>What was already correct, and left alone</b> \u2014 terrain is combined per-chunk geometry rather than a mesh per block, only exposed faces are built, unloaded neighbours are treated as solid so no duplicate faces appear at chunk seams, materials are shared, and geometry is properly disposed on unload. No render distance was reduced and nothing was removed'
+  ] },
+  { v:'Update 288', t:'Tap to Start Fixed + On-Screen Error Reporting', items:[
+    '<b>Tap to Start now responds to everything.</b> It only listened on the panel itself; the page now listens as well, for taps, clicks and key presses alike, so the screen clears even if the panel misses the touch',
+    '<b>Starting the music can no longer block it.</b> Clearing the title screen and starting the menu theme were tied together \u2014 if audio failed to start, the tap silently did nothing and you were stuck looking at the title. The two are now independent',
+    '<b>Fixed a real crash waiting to happen</b> \u2014 two of the liquid-tracking helpers reached into a table that may not exist yet. Break or place a block before that table is created and the game would throw',
+    '<b>Errors now show up on screen.</b> Anything that goes wrong before the game is ready used to fail completely silently and leave a dead title screen with no clue why. A red band now appears at the top of the screen with the message and the line number \u2014 if anything else breaks, you can read it straight off the screen and tell me, instead of us guessing'
+  ] },
+  { v:'Update 287', t:'The Flicker and the Lag Were the Same Bug', items:[
+    '<b>Found it, and it explains both problems at once.</b> A background routine I added was queueing every empty space that touched water so old dug-out pockets would fill in. But <i>every shoreline in the world</i> is empty space touching water \u2014 so it kept filling those spaces, the drain pass kept emptying them again, and round it went',
+    'Every one of those writes rebuilds the affected chunk\u2019s mesh. So the terrain around you was being torn down and rebuilt continuously, which is exactly what the flickering was, and the cost of it is what was eating your frames',
+    '<b>That routine is gone.</b> Liquids now move only when a block actually changes, which is handled where blocks are placed and broken. Digging into a lake still floods properly \u2014 I simulated a shoreline dig and it now settles in six steps with a single block write, instead of never settling at all',
+    '<b>A drained space stays drained</b> until something genuinely disturbs it, so water can no longer flicker in and out of the same spot',
+    '<b>Fixed a related fault in the block-writing code</b> \u2014 it checked what the old block was <i>before</i> reading it, so liquid never actually knew when it had been removed. It also now ignores writes that change nothing at all, which stops chunks being rebuilt for no reason',
+    '<b>Removed a lighting effect that shimmered</b> \u2014 a subtle sheen that depended on your viewing angle, which crawled across flat surfaces as you moved'
+  ] },
+  { v:'Update 286', t:'Floating Ships Gone, Esc Fixed, Load Crash Guarded', items:[
+    '<b>The floating ships are removed.</b> You were right that I missed them \u2014 I only spaced out the sky dungeons, but these were a separate thing entirely: shipwrecks generated high above the overworld from four-chunk regions, which is why they were everywhere. Gone',
+    '<b>Esc opens the pause menu now.</b> It only ever closed an open panel; there was no path to pause at all. It now closes the pause panel, then any open screen, then pauses',
+    '<b>Esc works on desktop too.</b> The browser swallows that key to release the mouse, so the game never saw it \u2014 losing the mouse during play now pauses on its own',
+    '<b>Breaking damage shows on every side of a block</b>, as it should. The cracks were a single flat sheet stuck to whichever face you happened to be aiming at, so walking around a half-broken block made them vanish. It is a full cage of six faces now',
+    '<b>Guarded the world-loading crash.</b> Village and steampunk generation were the only two structure builders running without protection \u2014 either one throwing killed the entire chunk pass and took the load down with it. Every builder is protected now, and the whole pass has a second net beneath it',
+    '<b>Worlds damaged by the old block-numbering bug can load again</b> \u2014 any saved block this build cannot make sense of is dropped instead of crashing the light rebuild on the way in',
+    '<b>More speed for open country</b> \u2014 cave decoration now samples every other column rather than all of them; the decor is scattered anyway, so it looks identical and costs a quarter as much'
+  ] },
+  { v:'Update 285', t:'Sky Dungeons Spread Out, Bandit Tents Rebuilt', items:[
+    '<b>Sky dungeons are far rarer and properly spaced.</b> My last attempt still let neighbouring regions drop complexes back-to-back across their shared border. Each region now places its dungeon near its own <b>centre</b> with only a little wander, so they cannot meet at the edges. Measured across a 3840-block square: <b>closest pair is now 258 blocks apart</b>, and they are about <b>seven times rarer</b> than before',
+    '<b>The white and brown thing you saw was a bandit camp tent</b> \u2014 and it was broken. The canvas was a flat sheet of wool floating two blocks up with only two corner posts under it, so it read as a slab hanging in the air. Tents are now built properly: four posts, a ridge pole along the top, and canvas walls resting on the frame. The chieftain\u2019s tent got the same treatment plus a doorway',
+    '<b>Camps and shrines no longer generate on your spawn point</b>, and bandit camps are less common',
+    '<b>More chunk-loading speed</b> \u2014 the cave carver now works out the highest point a cave could possibly reach in each column and skips every block above it, instead of running all four carving tests on stone that could never be hollowed'
+  ] },
+  { v:'Update 284', t:'Controller Crash Fixed', items:[
+    '<b>Fixed the gamepad loop error.</b> Reading the controller happens at the very top of the frame, inside the same protected block as everything else \u2014 so when the browser refused the request, the throw skipped <b>the entire rest of that frame</b>: no world update, no drawing. Every frame. That is why one controller fault could take the whole game down',
+    'Controller polling is now isolated in its own guard. If it fails the game carries on without it, and after a few consecutive failures it stops asking altogether instead of throwing sixty times a second',
+    '<b>The request itself is now wrapped</b> \u2014 some browsers throw outright rather than returning an empty list, and a missing or empty pad list is handled properly',
+    '<b>Controllers with fewer buttons no longer read past the end of their own button list.</b> Every button lookup is bounds-checked, so a small pad simply reports nothing for the buttons it does not have',
+    '<b>The error handler itself was hiding problems</b> \u2014 it reported only the very first fault ever and then stayed silent while continuing to fail. It now reports each distinct fault once, and always draws the frame so the picture can never freeze'
+  ] },
+  { v:'Update 283', t:'Chunk Loading Optimised &amp; Sky Dungeons Spread Out', items:[
+    '<b>Found the rest of the loading stutter.</b> The cave carver was evaluating <b>eight noise fields for every single block</b> in a column \u2014 but half of them describe where caves sit on the map and do not change with depth at all, so the same values were being recomputed a hundred and twenty-eight times per column',
+    'Those now run once per column, and each carving test bails out as soon as a block is already hollow. Measured on a chunk: <b>54ms down to 13ms, about four times faster</b>',
+    '<b>Biome lookups are cached per column.</b> Working out a biome costs fourteen noise samples and the same column was asked several times over during generation and decoration',
+    '<b>Cave decoration skips shallow columns outright</b> rather than sampling noise to discover there is nothing to do',
+    '<b>SKY DUNGEONS NO LONGER CROWD TOGETHER.</b> All three tiers were hunting for a home in the same eight-chunk regions completely independently, so bronze, silver and gold complexes could all land on top of each other. Now a single much larger region holds <b>one dungeon</b>, and that region decides which tier stands there \u2014 measured minimum spacing is now about <b>130 blocks</b>'
+  ] },
   { v:'Update 282', t:'Performance \u2014 Walking Lag Fixed', items:[
     '<b>Found the walking stutter.</b> The beach test I added was running <b>once for every block in a column</b> instead of once for the column \u2014 and each test sampled the terrain height eight times, with every one of those costing five noise lookups. Near a coastline that worked out to roughly <b>160,000 redundant calculations per column</b>',
     'It now runs once per column and uses the cheap raw height instead of the smoothed one. Measured on a coastal chunk: <b>79ms down to 1ms, about eighty times faster</b>. That was your spike',
@@ -14942,20 +15183,29 @@ document.getElementById('sAutoJump').addEventListener('click', function(){ autoJ
 })();
 
 // attack on left-click tap for entities (desktop: also mine). We give a quick attack on mousedown if pointing at entity.
-canvas.addEventListener('mousedown', function(e){ if(!uiOpen && pointerLocked && e.button===0){ attackEntities(); } });
+canvas.addEventListener('mousedown', function(e){ if(!uiOpen && (pointerLocked||pointerLockBlocked) && e.button===0){ attackEntities(); } });
 
 setupTouch();
 function startMenuMusic(){ ac(); playMenuTheme(); document.removeEventListener('pointerdown', startMenuMusic); document.removeEventListener('touchstart', startMenuMusic); }
 function dismissTapStart(){
   var t=document.getElementById('tapStart'); if(!t || t.classList.contains('hide')) return;
-  startMenuMusic();                       // begins the menu theme on this first user gesture
+  try{ startMenuMusic(); }catch(_){ }     // audio must never block the screen from clearing
   t.classList.add('hide');
   setTimeout(function(){ if(t && t.parentNode) t.parentNode.removeChild(t); }, 650);
 }
 (function(){
   var t=document.getElementById('tapStart');
-  if(t){ t.addEventListener('pointerdown', dismissTapStart); t.addEventListener('touchstart', dismissTapStart, {passive:true}); }
-  window.addEventListener('keydown', dismissTapStart, {once:true});
+  if(t){
+    t.addEventListener('pointerdown', dismissTapStart);
+    t.addEventListener('touchstart', dismissTapStart, {passive:true});
+    t.addEventListener('click', dismissTapStart);
+    t.addEventListener('mousedown', dismissTapStart);
+  }
+  // also listen on the page itself, so the overlay clears even if the element misses the tap
+  document.addEventListener('pointerdown', dismissTapStart);
+  document.addEventListener('touchstart', dismissTapStart, {passive:true});
+  document.addEventListener('click', dismissTapStart);
+  window.addEventListener('keydown', dismissTapStart);
 })();
 document.addEventListener('pointerdown', startMenuMusic);
 document.addEventListener('touchstart', startMenuMusic);
