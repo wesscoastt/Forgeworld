@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="fw-site" content="299">
 <title>ForgeWorld</title>
 <style>
 .gp-cursor-hide, .gp-cursor-hide *{ cursor:none !important; }
@@ -14960,6 +14961,9 @@ document.getElementById('btnHow').addEventListener('click', function(){ ac();
                   : 'WASD move \u00b7 Mouse look \u00b7 Hold L-click: mine \u00b7 R-click: place \u00b7 E: inventory'); });
 
 var VERSION='Update 299';
+// the website keeps a small note of the newest version. An old copy held by the browser notices it and fetches the new one
+function checkNewer(){ if(running||!/^https?:$/.test(location.protocol)||!document.querySelector('meta[name="fw-site"]')) return; fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ var n=j&&+j.v, me=+VERSION.replace(/\D/g,''); if(!n||n<=me||running) return; var q=location.search.replace(/([?&])v=\d+&?/,'$1').replace(/[?&]$/,''), u=location.pathname+q+(q?'&':'?')+'v='+n; if(location.search.indexOf('v='+n)<0){ location.replace(u); } }).catch(function(){}); }
+checkNewer(); document.addEventListener('visibilitychange',function(){ if(!document.hidden) checkNewer(); }); window.addEventListener('pageshow',function(e){ if(e.persisted) checkNewer(); });
 var CHANGELOG=[
   { v:'Update 299', t:'Creature Feature', items:[
     '<b>Every animal, monster and boss rebuilt,</b> more than 50 of them, each with its own hand-painted pixel texture and jointed body. Cows, pigs, foxes, cats, bears, frogs and the rest come in several coats.',
