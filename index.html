@@ -14524,6 +14524,7 @@ function settleOnGround(){   // stand on real, loaded ground: up out of rock, or
   Player.vel.set(0,0,0); }
 function startWorld(seed, save, mode){
   NET.guests=(save&&save.guests)||{};
+  World.clearChunks(); World.grid=new Array(4096);   // the last world has to be gone first, or the search for a place to start measures its ground
   World.init(seed);
   World.dim='overworld'; dimStash={}; ashStorm=0; ashStormOn=false; ashStormTimer=30;
   mobGriefing=(save&&save.griefing!==undefined)?save.griefing:true;
@@ -14571,9 +14572,9 @@ function startWorld(seed, save, mode){
     for(var dcx=-1;dcx<=1;dcx++)for(var dcz=-1;dcz<=1;dcz++) World.getChunk((sx>>4)+dcx,(sz>>4)+dcz,true);
     // never start inside a tree or a house: step outward to the nearest open spot
     var roomy=function(x,z){ var h=World.heightAt(x,z); for(var a=-1;a<=1;a++) for(var c=-1;c<=1;c++){ if(!isSolid(World.getBlockLoaded(x+a,h,z+c))&&!isSolid(World.getBlockLoaded(x+a,h-1,z+c))) return false; for(var v=1;v<8;v++) if(isSolid(World.getBlockLoaded(x+a,h+v+(v===1?1:0),z+c))) return false; } return true; };
-    if(!roomy(sx,sz)) out: for(var rr=2;rr<13;rr++) for(var ra=0;ra<16;ra++){ var ox=sx+Math.round(Math.cos(ra*0.3927)*rr), oz=sz+Math.round(Math.sin(ra*0.3927)*rr); if(roomy(ox,oz)){ sx=ox; sz=oz; break out; } }
+    if(!roomy(sx,sz)) out: for(var rr=2;rr<24;rr++) for(var ra=0;ra<16;ra++){ var ox=sx+Math.round(Math.cos(ra*0.3927)*rr), oz=sz+Math.round(Math.sin(ra*0.3927)*rr); if(roomy(ox,oz)){ sx=ox; sz=oz; break out; } }
     var top=-1;
-    for(var y=WORLD_H-2;y>1;y--){ var tb=World.getBlockLoaded(sx,y,sz); if(isSolid(tb) && !blk(tb).liquid && tb!==B.LEAVES && tb!==B.MAPLE_LEAVES && !isLogId(tb)){ top=y; break; } }
+    for(var y=WORLD_H-2;y>1;y--){ var tb=World.getBlockLoaded(sx,y,sz); if(isSolid(tb) && !blk(tb).liquid && !/LEAVES|BAMBOO|CACTUS|GLOWCAP|FUNGAL|THATCH/.test(blk(tb).key) && !isLogId(tb)){ top=y; break; } }
     if(top<SEA) top=SEA;
     // build a guaranteed 3x3 solid landing pad with 2 blocks of clear air above, so spawn can never drop you into a hole
     for(var pdx=-1;pdx<=1;pdx++)for(var pdz=-1;pdz<=1;pdz++){
@@ -15997,6 +15998,7 @@ checkNewer(); document.addEventListener('visibilitychange',function(){ if(!docum
 var CHANGELOG=[
   { v:'Update 306', t:'Good Windows', items:[
     '<b>Windows beside doors are whole</b> \u2014 the glass used to stop halfway and leave a hole. It now reaches the door and a doorpost closes the gap, in every town and house, old worlds included',
+    'New worlds never start you on top of a tree, or down a hole when you had another world open before',
     '<b>Stone watchtowers have their walls back</b> \u2014 they were being built as bare posts',
     'You can no longer squeeze an arrow or a monster past the edge of a pane',
     '<b>Your left arm stays down while you move</b> \u2014 it only comes up to hold something, aim, draw a bow, climb, swim or throw a punch'
